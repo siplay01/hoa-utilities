@@ -99,6 +99,7 @@ ul.plain li{margin-bottom:3px}
 @media(max-width:359px){.metrics{grid-template-columns:minmax(0,1fr)}nav.main button{font-size:13px}.big{font-size:44px}.seg button{font-size:13px}}
 .bandkey{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;border:1px solid #cfd8dc}
 .yoy td.up{background:#DDF1E7;font-weight:600}.yoy td.dn{background:#EEF1F2}
+.why td{white-space:nowrap}.why th{white-space:normal}
 </style>
 </head>
 <body>
@@ -318,6 +319,30 @@ function covLine(name,rows,endLabel,end){
  const ps=rows.map(r=>r.paid).sort();
  return '<div class="line"><div><b>'+name+'</b><br><span class="small muted">'+rows.length+' bills paid '+fd(ps[0],true)+' to '+fd(ps[ps.length-1],true)+'. Service through '+fd(end,true)+'.</span></div></div>';
 }
+
+function whyBlock(){
+ const u=S.util; if(u==='g'){
+  const y24=gasBills.filter(g=>g.end.startsWith('2024')),bp=y24.reduce((a,g)=>a+g.amt,0)/y24.reduce((a,g)=>a+g.therms,0);
+  const last=gasBills.slice(-12),act=last.reduce((a,g)=>a+g.amt,0),old=last.reduce((a,g)=>a+g.therms*bp,0);
+  return '<section class="card"><h2>Why the bill changed</h2><p>Gas price per therm moves every month with the market. The last 12 gas bills cost '+usd0(act)+'. At the 2024 average price ('+usd(bp)+' per therm) the same gas would have cost '+usd0(old)+'.</p></section>';
+ }
+ const base=ladBills.find(b=>b.start==='2024-08-02'),ks=u==='e'?['e']:u==='ws'?['w','s']:['e','w','s'];
+ const unit={e:b=>b.kwh,w:b=>b.hcf,s:b=>b.hcf},bp={};ks.forEach(k=>bp[k]=base.ps[k]/unit[k](base));
+ const rows=ladBills.filter(b=>b.start>='2024-09-30');let ta=0,to=0;
+ const tr=rows.slice().reverse().map(b=>{const act=ks.reduce((a,k)=>a+b.ps[k],0),old=ks.reduce((a,k)=>a+unit[k](b)*bp[k],0);ta+=act;to+=old;
+  const sl=(a,e)=>{const A=new Date(dn(a)*864e5),E=new Date((dn(e)-1)*864e5);return MSH[A.getUTCMonth()]+'&ndash;'+MSH[E.getUTCMonth()]+' &rsquo;'+String(E.getUTCFullYear()).slice(2)};
+  return '<tr><td style="white-space:nowrap">'+sl(b.start,b.end)+'</td><td>'+usd0(act)+'</td><td>'+usd0(old)+'</td><td><b>+'+usd0(act-old)+'</b></td></tr>'}).join('');
+ const ba=ks.reduce((a,k)=>a+base.ps[k],0),lb=rows[rows.length-1],la=ks.reduce((a,k)=>a+lb.ps[k],0),lo=ks.reduce((a,k)=>a+unit[k](lb)*bp[k],0);
+ return '<section class="card"><h2>Why the bill went up</h2>'+
+  '<p>The Aug to Sep 2024 bill, before the rate increases, was <b>'+usd0(ba)+'</b>. The last bill was <b>'+usd0(la)+'</b>, '+usd0(la-ba)+' more. Of that, <b>'+usd0(la-lo)+'</b> came from higher LADWP rates and <b>'+usd0(lo-ba)+'</b> from using more. At 2024 rates the last bill would have been '+usd0(lo)+'.</p>'+
+  '<table class="tb why"><tr><th>Bill</th><th>Billed</th><th>At 2024 rates</th><th>From rates</th></tr>'+tr+'</table>'+
+  '<p class="small muted" style="margin-top:8px">Since fall 2024 these '+rows.length+' bills cost '+usd0(ta)+'; at 2024 rates the same use would have cost '+usd0(to)+' ('+usd0(ta-to)+' more because of rates).</p>'+
+  '<details class="row"><summary><span class="t"><b>When rates went up</b></span></summary><div class="body"><ul class="plain small">'+
+  (ks.includes('s')?'<li>Sewer: $5.80 per HCF until fall 2024, then $7.08 (Sep to Dec 2024 bill), $7.56 (Feb 2025), $8.48 (Jun 2025), $9.28 (Dec 2025), $10.24 (Jun 2026). Up 77%.</li>':'')+
+  (ks.includes('w')?'<li>Water: small increases on almost every bill. $10.21 per HCF on the Aug to Sep 2024 bill, $11.72 on the Aug to Oct 2026 bill. Up 15%.</li>':'')+
+  (ks.includes('e')?'<li>Electricity: Tier 1 rate up on almost every bill. 21.2&cent; (Aug to Sep 2024) to 26.4&cent; (Aug to Oct 2026). Up 25%.</li>':'')+
+  '</ul></div></details></section>';
+}
 function vOverview(){
  const ks=KEYS[S.util],T={};
  ['e','w','s','g'].forEach(k=>T[k]=sumK([k],i=>inPer(i.paid)));
@@ -341,6 +366,7 @@ function vOverview(){
  if(ks.includes('g'))h+='<div class="mhd"><span><b>Gas</b> <span class="small muted">'+esc(srange(gb.start,gb.end))+'</span></span><b>'+usd(gb.amt)+'</b></div>';
  h+='</section>';
  const tr=trendChart();LINES[tr.id]=tr;
+ h+=whyBlock();
  h+='<section class="card"><h2>Monthly cost trend</h2>'+seg('tr',TR,S.tr)+'<p class="small muted" style="margin:8px 0 0">Tap the chart to read a month.</p>'+lineBlock(tr.id,tr).replace('<h3>'+esc(tr.title)+'</h3>','')+
   '<p class="hint">Each bill is spread over the days it covers, so a 2-month LADWP bill shows as two months. Gaps are months with no bill on file.</p></section>';
  return h;
