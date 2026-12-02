@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HOA utilities</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#F3F6F4;--surface:#fff;--ink:#172C35;--muted:#60747E;--border:#D9E3E3;--navy:#123347;--blue:#315E93;--blue-soft:#E8EFF7;--amber-soft:#FFF8E9;--ce:#E69F00;--cw:#0072B2;--cs:#009E73;--cg:#D55E00;--radius:14px;--nav-h:58px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wrap{max-width:1040px;margin:0 auto;padding:14px 16px calc(var(--nav-h) + 28px + env(safe-area-inset-bottom))}
+h1{font-size:20px;margin:0;line-height:1.2;color:var(--navy)}
+h2{font-size:17px;margin:0 0 8px;color:var(--navy);line-height:1.25}
+h3{font-size:15px;margin:10px 0 6px;color:var(--navy)}
+p{margin:0 0 8px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.hdr{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.hdr .sub{font-size:13px;color:var(--muted)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px;border-radius:6px}
+.seg{display:flex;border:1px solid var(--border);border-radius:12px;background:#fff;padding:3px;width:100%}
+.seg button{flex:1;min-height:44px;border:0;background:transparent;border-radius:9px;padding:4px 4px;font-size:14px;line-height:1.2}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff;font-weight:600}
+nav.main{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;background:#fff;border-top:1px solid var(--border);padding:0 0 env(safe-area-inset-bottom)}
+nav.main button{flex:1;min-height:var(--nav-h);border:0;background:transparent;font-size:14px;white-space:nowrap;padding:0 2px;color:var(--muted);border-top:3px solid transparent}
+nav.main button[aria-current=page]{color:var(--navy);font-weight:700;border-top-color:var(--blue)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;min-width:0}
+.grid2{display:grid;gap:0 12px;grid-template-columns:minmax(0,1fr)}
+.big{font-size:38px;line-height:1.1;font-weight:700;color:var(--navy);letter-spacing:-.5px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.metric{border:1px solid var(--border);border-radius:10px;padding:8px 10px;min-width:0}
+.metric b{display:block;font-size:20px;color:var(--navy);line-height:1.2}
+.metric span{font-size:13px;color:var(--muted)}
+.chip{display:inline-block;font-size:12px;line-height:1;padding:4px 7px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--muted);white-space:nowrap;vertical-align:middle}
+.chip.gap{background:var(--amber-soft);border-color:#E6D3A8;color:#6B4E15}
+.chart{width:100%;min-height:120px}
+.chart svg{display:block;max-width:100%}
+.chart [data-i]{cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--muted);margin:2px 0 8px}
+.legend i,.sw{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.legend i.hat{background:repeating-linear-gradient(45deg,#fff 0 3px,#60747E 3px 5px);border:1px solid #60747E}
+.line{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:7px 0;border-top:1px solid var(--border)}
+.line:first-child{border-top:0}
+.line>div:first-child{flex:1 1 0;min-width:0}.line .r{flex:none;text-align:right;white-space:nowrap}
+.line.sub{padding-left:14px;font-size:13px;color:var(--muted)}
+.split{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:8px 0 6px;background:#eee}
+.split i{display:block;height:100%}
+.rank{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--border);padding:4px 0}
+.rank:first-of-type{border-top:0}
+.rank.off{opacity:.55}
+.rank .v{text-align:right;white-space:nowrap;font-weight:600}
+.rank .p{width:44px;text-align:right;color:var(--muted)}
+details{border-top:1px solid var(--border)}
+details>summary{min-height:44px;display:flex;align-items:center;gap:10px;cursor:pointer;color:var(--navy);padding:6px 0;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{margin-left:auto;content:"+";font-size:20px;color:var(--muted);width:24px;text-align:center;flex:none}
+details[open]>summary::after{content:"-"}
+details.card{padding:6px 14px}
+details.row>summary{font-weight:400}
+details.row .t{flex:1 1 0;min-width:0}
+details.row .t b{display:block;color:var(--navy)}
+details.row .a{flex:none;text-align:right;font-weight:700;white-space:nowrap}
+details.row .body{padding:0 0 10px}
+.note{background:var(--blue-soft);border-radius:10px;padding:9px 11px;font-size:14px;margin:8px 0}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0}
+ul.plain{margin:4px 0 0;padding-left:18px}
+ul.plain li{margin-bottom:3px}
+.sel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:6px;background:#FAFCFB}
+.sel .hd{font-weight:700;color:var(--navy);margin-bottom:2px}
+@media(min-width:768px){
+ nav.main{position:static;border:0;border-bottom:1px solid var(--border);background:transparent;padding:0;margin:10px 0 14px;justify-content:flex-start;gap:4px}
+ nav.main button{flex:none;min-height:44px;padding:0 20px;border-top:0;border-bottom:3px solid transparent}
+ nav.main button[aria-current=page]{border-bottom-color:var(--blue)}
+ .wrap{padding:20px 24px 48px}
+ h1{font-size:24px}
+ .seg{width:auto;min-width:520px}
+ .big{font-size:44px}
+ .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:900px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:359px){.metrics{grid-template-columns:minmax(0,1fr)}nav.main button{font-size:13px}.big{font-size:32px}.seg button{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script>
+"use strict";
+const D = {"updated":"2026-12-02","winStart":"2025-12-03","budget":{"ladwp":3200000,"gas":580000},"ladwp":[{"kind":"nobill","paid":"2021-02-17","ps":{"e":96897,"s":142534,"w":188508},"total":427939},{"kind":"nobill","paid":"2021-04-15","ps":{"e":93620,"s":114895,"w":150775},"total":359290},{"kind":"bill","paid":"2021-06-15","start":"2021-04-05","end":"2021-06-03","kwh":3400,"hcf":204,"ch":{"e":88392,"w":145084,"s":110560},"ps":{"e":88392,"w":145084,"s":110560},"total":344036,"credit":null},{"kind":"bill","paid":"2021-08-10","start":"2021-06-03","end":"2021-08-03","kwh":3360,"hcf":189,"ch":{"e":100449,"w":135859,"s":102445},"ps":{"e":100449,"w":135859,"s":102445},"total":338753,"credit":null},{"kind":"bill","paid":"2021-10-20","start":"2021-08-03","end":"2021-10-02","kwh":3320,"hcf":200,"ch":{"e":99975,"w":144980,"s":108419},"ps":{"e":99975,"w":144980,"s":108419},"total":353374,"credit":null},{"kind":"bill","paid":"2021-12-27","start":"2021-10-02","end":"2021-12-03","kwh":3080,"hcf":221,"ch":{"e":83396,"w":160204,"s":119803},"ps":{"e":83396,"w":160204,"s":119803},"total":363403,"credit":null},{"kind":"bill","paid":"2022-02-17","start":"2021-12-03","end":"2022-02-03","kwh":3280,"hcf":226,"ch":{"e":90563,"w":165214,"s":122514},"ps":{"e":90563,"w":165214,"s":122514},"total":378291,"credit":null},{"kind":"bill","paid":"2022-04-11","start":"2022-02-03","end":"2022-04-04","kwh":3120,"hcf":204,"ch":{"e":87542,"w":150164,"s":110588},"ps":{"e":87542,"w":150164,"s":110588},"total":348294,"credit":null},{"kind":"bill","paid":"2022-06-09","start":"2022-04-04","end":"2022-06-01","kwh":2920,"hcf":176,"ch":{"e":81759,"w":129554,"s":95409},"ps":{"e":81759,"w":129554,"s":95409},"total":306722,"credit":null},{"kind":"bill","paid":"2022-08-17","start":"2022-06-01","end":"2022-08-03","kwh":3080,"hcf":172,"ch":{"e":93259,"w":131297,"s":93241},"ps":{"e":93259,"w":131297,"s":93241},"total":317797,"credit":null},{"kind":"bill","paid":"2022-10-11","start":"2022-08-03","end":"2022-09-30","kwh":2760,"hcf":159,"ch":{"e":79859,"w":125070,"s":86194},"ps":{"e":79859,"w":125070,"s":86194},"total":291123,"credit":null},{"kind":"bill","paid":"2022-12-12","start":"2022-09-30","end":"2022-12-03","kwh":2880,"hcf":137,"ch":{"e":79931,"w":107765,"s":74267},"ps":{"e":79931,"w":107765,"s":74267},"total":261963,"credit":null},{"kind":"bill","paid":"2023-02-09","start":"2022-12-03","end":"2023-02-03","kwh":2480,"hcf":133,"ch":{"e":68396,"w":108479,"s":72099},"ps":{"e":68396,"w":108479,"s":72099},"total":248974,"credit":null},{"kind":"bill","paid":"2023-04-13","start":"2023-02-03","end":"2023-04-04","kwh":2360,"hcf":130,"ch":{"e":64732,"w":109135,"s":70473},"ps":{"e":64732,"w":109135,"s":70473},"total":244340,"credit":null},{"kind":"bill","paid":"2023-06-09","start":"2023-04-04","end":"2023-06-01","kwh":2160,"hcf":161,"ch":{"e":59522,"w":135160,"s":87277},"ps":{"e":59522,"w":135160,"s":87277},"total":281959,"credit":null},{"kind":"bill","paid":"2023-08-09","start":"2023-06-01","end":"2023-08-03","kwh":2200,"hcf":171,"ch":{"e":63943,"w":137670,"s":92658},"ps":{"e":63943,"w":137670,"s":92658},"total":294271,"credit":null},{"kind":"bill","paid":"2023-10-31","start":"2023-08-03","end":"2023-09-30","kwh":2000,"hcf":154,"ch":{"e":59152,"w":120627,"s":83418},"ps":{"e":59100,"w":120400,"s":83005},"total":262505,"credit":-692},{"kind":"bill","paid":"2023-12-12","start":"2023-09-30","end":"2023-12-01","kwh":2160,"hcf":181,"ch":{"e":63517,"w":141778,"s":98042},"ps":{"e":63517,"w":141778,"s":98042},"total":303337,"credit":null},{"kind":"bill","paid":"2024-02-12","start":"2023-12-01","end":"2024-02-01","kwh":2160,"hcf":232,"ch":{"e":62778,"w":195078,"s":125668},"ps":{"e":62778,"w":195078,"s":125668},"total":383524,"credit":null},{"kind":"bill","paid":"2024-04-11","start":"2024-02-01","end":"2024-04-02","kwh":2040,"hcf":182,"ch":{"e":58635,"w":162854,"s":98584},"ps":{"e":58635,"w":162854,"s":98584},"total":320073,"credit":null},{"kind":"bill","paid":"2024-06-11","start":"2024-04-02","end":"2024-05-31","kwh":1880,"hcf":165,"ch":{"e":53278,"w":147644,"s":89376},"ps":{"e":53278,"w":147644,"s":89376},"total":290298,"credit":null},{"kind":"bill","paid":"2024-08-09","start":"2024-05-31","end":"2024-08-02","kwh":1920,"hcf":190,"ch":{"e":56090,"w":182602,"s":102945},"ps":{"e":56090,"w":182602,"s":102945},"total":341637,"credit":null},{"kind":"bill","paid":"2024-10-07","start":"2024-08-02","end":"2024-09-30","kwh":1920,"hcf":188,"ch":{"e":57623,"w":192004,"s":101887},"ps":{"e":57623,"w":192004,"s":101887},"total":351514,"credit":null},{"kind":"bill","paid":"2024-12-10","start":"2024-09-30","end":"2024-12-04","kwh":2080,"hcf":228,"ch":{"e":59675,"w":232856,"s":142769},"ps":{"e":59675,"w":232856,"s":142769},"total":435300,"credit":null},{"kind":"bill","paid":"2025-02-14","start":"2024-12-04","end":"2025-02-04","kwh":1960,"hcf":225,"ch":{"e":57152,"w":234302,"s":148149},"ps":{"e":57152,"w":234302,"s":148149},"total":439603,"credit":null},{"kind":"bill","paid":"2025-04-09","start":"2025-02-04","end":"2025-04-03","kwh":2080,"hcf":210,"ch":{"e":61762,"w":221928,"s":143768},"ps":{"e":61762,"w":221928,"s":143768},"total":427458,"credit":null},{"kind":"bill","paid":"2025-06-10","start":"2025-04-03","end":"2025-06-02","kwh":1840,"hcf":194,"ch":{"e":55218,"w":205018,"s":136398},"ps":{"e":55218,"w":205018,"s":136398},"total":396634,"credit":null},{"kind":"bill","paid":"2025-08-11","start":"2025-06-02","end":"2025-08-04","kwh":800,"hcf":217,"ch":{"e":23193,"w":235739,"s":161861},"ps":{"e":23193,"w":235739,"s":161861},"total":420793,"credit":null},{"kind":"bill","paid":"2025-10-09","start":"2025-08-04","end":"2025-10-01","kwh":3240,"hcf":231,"ch":{"e":115632,"w":259938,"s":180217},"ps":{"e":115632,"w":259938,"s":180217},"total":555787,"credit":null},{"kind":"bill","paid":"2025-12-12","start":"2025-10-01","end":"2025-12-06","kwh":2360,"hcf":222,"ch":{"e":79635,"w":246421,"s":173196},"ps":{"e":79635,"w":246421,"s":173196},"total":499252,"credit":null},{"kind":"bill","paid":"2026-02-10","start":"2025-12-06","end":"2026-02-04","kwh":2360,"hcf":211,"ch":{"e":79887,"w":240192,"s":173673},"ps":{"e":79887,"w":240192,"s":173673},"total":493752,"credit":null},{"kind":"bill","paid":"2026-04-13","start":"2026-02-04","end":"2026-04-06","kwh":2400,"hcf":232,"ch":{"e":81310,"w":269133,"s":198072},"ps":{"e":81310,"w":269133,"s":198072},"total":548515,"credit":null},{"kind":"bill","paid":"2026-06-11","start":"2026-04-06","end":"2026-06-03","kwh":2160,"hcf":191,"ch":{"e":72382,"w":221294,"s":163068},"ps":{"e":72382,"w":221294,"s":163068},"total":456744,"credit":null},{"kind":"bill","paid":"2026-08-13","start":"2026-06-03","end":"2026-08-04","kwh":2280,"hcf":258,"ch":{"e":80962,"w":297421,"s":233135},"ps":{"e":80962,"w":297421,"s":233135},"total":611518,"credit":null},{"kind":"bill","paid":"2026-10-07","start":"2026-08-04","end":"2026-10-01","kwh":2080,"hcf":280,"ch":{"e":74406,"w":328255,"s":263785},"ps":{"e":74406,"w":328255,"s":263785},"total":666446,"credit":null}],"gas":[{"kind":"bill","paid":"2020-11-10","start":"2020-10-01","end":"2020-11-02","days":32,"therms":212,"amt":28165,"base_allow":186,"gas":23751,"tax":4414,"cust":526,"basec":19524,"over":3701,"comm":null},{"kind":"nobill","paid":"2020-12-09","amt":41435},{"kind":"nobill","paid":"2021-01-08","amt":60370},{"kind":"nobill","paid":"2021-02-09","amt":56036},{"kind":"nobill","paid":"2021-03-09","amt":57145},{"kind":"nobill","paid":"2021-04-15","amt":54522},{"kind":"nobill","paid":"2021-05-11","amt":38116},{"kind":"nobill","paid":"2021-06-09","amt":40661},{"kind":"nobill","paid":"2021-07-15","amt":34609},{"kind":"nobill","paid":"2021-08-09","amt":34537},{"kind":"bill","paid":"2021-09-25","start":"2021-08-03","end":"2021-09-01","days":29,"therms":201,"amt":31635,"base_allow":150,"gas":27679,"tax":3956,"cust":477,"basec":18779,"over":8423,"comm":null},{"kind":"nobill","paid":"2021-10-24","amt":37258},{"kind":"bill","paid":"2021-11-23","start":"2021-10-04","end":"2021-11-03","days":30,"therms":262,"amt":45601,"base_allow":155,"gas":40075,"tax":5526,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"unconf","paid":"2021-12-18","amt":56256},{"kind":"nobill","paid":"2022-01-09","amt":81335},{"kind":"bill","paid":"2022-02-01","start":"2022-01-05","end":"2022-02-04","days":30,"therms":366,"amt":78007,"base_allow":155,"gas":68884,"tax":9123,"cust":493,"basec":12785,"over":26138,"comm":29468},{"kind":"bill","paid":"2022-03-20","start":"2022-02-04","end":"2022-03-08","days":32,"therms":352,"amt":66290,"base_allow":165,"gas":58235,"tax":8055,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2022-04-14","start":"2022-03-08","end":"2022-04-06","days":29,"therms":288,"amt":52638,"base_allow":null,"gas":46183,"tax":null,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2022-05-16","start":"2022-04-06","end":"2022-05-05","days":29,"therms":261,"amt":50034,"base_allow":150,"gas":42503,"tax":null,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2022-06-17","start":"2022-05-05","end":"2022-06-06","days":32,"therms":282,"amt":59928,"base_allow":165,"gas":51130,"tax":8798,"cust":526,"basec":13610,"over":14494,"comm":22500},{"kind":"bill","paid":"2022-07-14","start":"2022-06-06","end":"2022-07-06","days":30,"therms":190,"amt":42375,"base_allow":155,"gas":36232,"tax":6143,"cust":493,"basec":12785,"over":4336,"comm":18618},{"kind":"bill","paid":"2022-08-12","start":"2022-07-06","end":"2022-08-04","days":29,"therms":173,"amt":34488,"base_allow":150,"gas":29360,"tax":5128,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2022-09-15","start":"2022-08-04","end":"2022-09-02","days":29,"therms":118,"amt":25413,"base_allow":150,"gas":21715,"tax":3698,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2022-10-19","start":"2022-09-02","end":"2022-10-04","days":32,"therms":127,"amt":26729,"base_allow":165,"gas":22819,"tax":3910,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2022-11-29","start":"2022-10-04","end":"2022-11-02","days":29,"therms":137,"amt":24468,"base_allow":150,"gas":20736,"tax":3732,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2022-12-14","start":"2022-11-02","end":"2022-12-05","days":33,"therms":277,"amt":55802,"base_allow":170,"gas":47508,"tax":null,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2023-01-13","start":"2022-12-05","end":"2023-01-05","days":31,"therms":312,"amt":90580,"base_allow":160,"gas":77937,"tax":12643,"cust":510,"basec":13398,"over":19111,"comm":44918},{"kind":"bill","paid":"2023-02-10","start":"2023-01-05","end":"2023-02-02","days":28,"therms":333,"amt":171035,"base_allow":144,"gas":148324,"tax":22711,"cust":460,"basec":12997,"over":25584,"comm":109283},{"kind":"bill","paid":"2023-03-16","start":"2023-02-02","end":"2023-03-06","days":32,"therms":389,"amt":100086,"base_allow":165,"gas":84829,"tax":null,"cust":526,"basec":14773,"over":30136,"comm":39394},{"kind":"bill","paid":"2023-04-12","start":"2023-03-06","end":"2023-04-04","days":29,"therms":310,"amt":62375,"base_allow":150,"gas":52175,"tax":10200,"cust":477,"basec":12959,"over":20948,"comm":17791},{"kind":"bill","paid":"2023-05-11","start":"2023-04-04","end":"2023-05-03","days":29,"therms":219,"amt":38349,"base_allow":150,"gas":31800,"tax":6549,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2023-06-14","start":"2023-05-03","end":"2023-06-02","days":30,"therms":202,"amt":33606,"base_allow":155,"gas":27768,"tax":5838,"cust":493,"basec":13390,"over":6153,"comm":7732},{"kind":"bill","paid":"2023-07-13","start":"2023-06-02","end":"2023-07-03","days":31,"therms":200,"amt":33563,"base_allow":null,"gas":27753,"tax":5810,"cust":510,"basec":13822,"over":5237,"comm":8184},{"kind":"bill","paid":"2023-08-08","start":"2023-07-03","end":"2023-08-02","days":30,"therms":165,"amt":27891,"base_allow":null,"gas":23079,"tax":4812,"cust":493,"basec":13397,"over":1310,"comm":7879},{"kind":"bill","paid":"2023-09-08","start":"2023-08-02","end":"2023-08-31","days":29,"therms":156,"amt":28165,"base_allow":150,"gas":23415,"tax":4750,"cust":477,"basec":13056,"over":790,"comm":9092},{"kind":"bill","paid":"2023-10-16","start":"2023-08-31","end":"2023-10-03","days":33,"therms":203,"amt":35348,"base_allow":170,"gas":29307,"tax":6041,"cust":542,"basec":14796,"over":4345,"comm":9624},{"kind":"bill","paid":"2023-11-09","start":"2023-10-03","end":"2023-11-01","days":29,"therms":198,"amt":33358,"base_allow":150,"gas":27588,"tax":5770,"cust":477,"basec":13053,"over":6319,"comm":7739},{"kind":"bill","paid":"2023-12-13","start":"2023-11-01","end":"2023-12-04","days":33,"therms":286,"amt":58988,"base_allow":170,"gas":49422,"tax":null,"cust":542,"basec":14703,"over":15200,"comm":18977},{"kind":"bill","paid":"2024-01-15","start":"2023-12-04","end":"2024-01-04","days":31,"therms":325,"amt":64787,"base_allow":160,"gas":54058,"tax":10729,"cust":510,"basec":13966,"over":21713,"comm":17869},{"kind":"bill","paid":"2024-02-12","start":"2024-01-04","end":"2024-02-01","days":28,"therms":357,"amt":73077,"base_allow":144,"gas":60294,"tax":12783,"cust":460,"basec":13345,"over":28826,"comm":17663},{"kind":"bill","paid":"2024-03-14","start":"2024-02-01","end":"2024-03-04","days":32,"therms":424,"amt":88770,"base_allow":165,"gas":73366,"tax":15404,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2024-04-11","start":"2024-03-04","end":"2024-04-02","days":29,"therms":328,"amt":64068,"base_allow":150,"gas":52675,"tax":null,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2024-05-09","start":"2024-04-02","end":"2024-05-01","days":29,"therms":280,"amt":48164,"base_allow":150,"gas":39182,"tax":8982,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2024-06-12","start":"2024-05-01","end":"2024-05-31","days":30,"therms":265,"amt":43987,"base_allow":155,"gas":35670,"tax":8317,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2024-07-09","start":"2024-05-31","end":"2024-07-01","days":31,"therms":218,"amt":35463,"base_allow":160,"gas":28433,"tax":null,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2024-08-06","start":"2024-07-01","end":"2024-07-31","days":30,"therms":168,"amt":26738,"base_allow":155,"gas":21401,"tax":5337,"cust":493,"basec":14506,"over":1776,"comm":4626},{"kind":"bill","paid":"2024-09-09","start":"2024-07-31","end":"2024-08-30","days":30,"therms":176,"amt":28416,"base_allow":155,"gas":22773,"tax":5643,"cust":493,"basec":14506,"over":2870,"comm":4904},{"kind":"bill","paid":"2024-10-08","start":"2024-08-30","end":"2024-10-02","days":33,"therms":208,"amt":34232,"base_allow":170,"gas":27482,"tax":6750,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2024-11-20","start":"2024-10-02","end":"2024-11-01","days":30,"therms":212,"amt":37376,"base_allow":155,"gas":30189,"tax":7187,"cust":493,"basec":14506,"over":7789,"comm":7401},{"kind":"bill","paid":"2024-12-10","start":"2024-11-01","end":"2024-12-04","days":33,"therms":346,"amt":66835,"base_allow":170,"gas":54372,"tax":12463,"cust":542,"basec":15910,"over":24051,"comm":13869},{"kind":"bill","paid":"2025-01-13","start":"2024-12-04","end":"2025-01-04","days":31,"therms":344,"amt":67854,"base_allow":160,"gas":55377,"tax":12477,"cust":510,"basec":15068,"over":25232,"comm":14567},{"kind":"bill","paid":"2025-02-14","start":"2025-01-04","end":"2025-02-03","days":30,"therms":356,"amt":73012,"base_allow":155,"gas":60376,"tax":12636,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"nobill","paid":"2025-03-11","amt":78088},{"kind":"bill","paid":"2025-04-09","start":"2025-03-05","end":"2025-04-03","days":29,"therms":302,"amt":67278,"base_allow":150,"gas":55913,"tax":11365,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2025-05-12","start":"2025-04-03","end":"2025-05-02","days":29,"therms":242,"amt":49735,"base_allow":150,"gas":41145,"tax":8590,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2025-06-10","start":"2025-05-02","end":"2025-06-03","days":32,"therms":214,"amt":41296,"base_allow":165,"gas":34036,"tax":7260,"cust":526,"basec":19258,"over":8098,"comm":6154},{"kind":"bill","paid":"2025-07-10","start":"2025-06-03","end":"2025-07-02","days":29,"therms":171,"amt":33048,"base_allow":150,"gas":27246,"tax":5802,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2025-08-11","start":"2025-07-02","end":"2025-08-01","days":30,"therms":172,"amt":33969,"base_allow":155,"gas":28045,"tax":5924,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2025-09-10","start":"2025-08-01","end":"2025-09-03","days":33,"therms":183,"amt":36013,"base_allow":170,"gas":29727,"tax":6286,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2025-10-13","start":"2025-09-03","end":"2025-10-02","days":29,"therms":172,"amt":34119,"base_allow":150,"gas":28175,"tax":null,"cust":477,"basec":17841,"over":3687,"comm":6170},{"kind":"bill","paid":"2025-11-17","start":"2025-10-02","end":"2025-11-03","days":32,"therms":218,"amt":43708,"base_allow":165,"gas":36111,"tax":null,"cust":526,"basec":19487,"over":8831,"comm":7267},{"kind":"bill","paid":"2025-12-12","start":"2025-11-03","end":"2025-12-04","days":31,"therms":249,"amt":55682,"base_allow":160,"gas":46297,"tax":9385,"cust":510,"basec":18897,"over":14830,"comm":12060},{"kind":"bill","paid":"2026-01-16","start":"2025-12-04","end":"2026-01-06","days":33,"therms":349,"amt":81864,"base_allow":170,"gas":68078,"tax":null,"cust":542,"basec":19852,"over":29611,"comm":18073},{"kind":"bill","paid":"2026-02-10","start":"2026-01-06","end":"2026-02-03","days":28,"therms":272,"amt":61566,"base_allow":144,"gas":50565,"tax":11001,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2026-03-18","start":"2026-02-03","end":"2026-03-05","days":30,"therms":290,"amt":66269,"base_allow":155,"gas":54463,"tax":null,"cust":493,"basec":17201,"over":21628,"comm":15141},{"kind":"bill","paid":"2026-04-13","start":"2026-03-05","end":"2026-04-03","days":29,"therms":201,"amt":39678,"base_allow":150,"gas":32269,"tax":7409,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2026-05-12","start":"2026-04-03","end":"2026-05-04","days":31,"therms":230,"amt":41578,"base_allow":160,"gas":33561,"tax":null,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2026-06-15","start":"2026-05-04","end":"2026-06-04","days":31,"therms":207,"amt":36712,"base_allow":160,"gas":29588,"tax":7124,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2026-07-14","start":"2026-06-04","end":"2026-07-06","days":32,"therms":211,"amt":39845,"base_allow":165,"gas":32288,"tax":null,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2026-08-14","start":"2026-07-06","end":"2026-08-04","days":29,"therms":160,"amt":29743,"base_allow":150,"gas":24077,"tax":null,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2026-09-21","start":"2026-08-05","end":"2026-09-04","days":31,"therms":176,"amt":32925,"base_allow":160,"gas":26666,"tax":6259,"cust":510,"basec":16394,"over":2406,"comm":7356},{"kind":"bill","paid":"2026-10-14","start":"2026-09-05","end":"2026-10-06","days":32,"therms":188,"amt":34881,"base_allow":165,"gas":28229,"tax":6652,"cust":null,"basec":null,"over":null,"comm":null},{"kind":"bill","paid":"2026-11-16","start":"2026-10-07","end":"2026-11-04","days":29,"therms":222,"amt":42737,"base_allow":150,"gas":34680,"tax":8057,"cust":null,"basec":null,"over":null,"comm":null}],"unconfirmed":{"date":"2021-12-18","amt":56256}};
+
+/* ---------- helpers ---------- */
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dn=s=>{const p=s.split('-').map(Number);return Date.UTC(p[0],p[1]-1,p[2])/864e5};
+const dp=n=>{const d=new Date(n*864e5);return[d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()]};
+const dfmt=(n,y)=>{const t=dp(n);return MON[t[1]]+' '+t[2]+(y?', '+t[0]:'')};
+const fd=(s,y)=>dfmt(dn(s),y);
+const nf=new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const ni=new Intl.NumberFormat('en-US',{maximumFractionDigits:0});
+const n1=new Intl.NumberFormat('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+const n3=new Intl.NumberFormat('en-US',{minimumFractionDigits:3,maximumFractionDigits:3});
+const usd=c=>(c<0?'-':'')+'$'+nf.format(Math.abs(c)/100);
+const usd0=c=>'$'+ni.format(Math.round(c/100));
+const usdk=c=>{const v=c/100;return v>=1000?'$'+n1.format(v/1000)+'k':'$'+ni.format(v)};
+const NA='not available';
+const money=c=>c==null?NA:usd(c);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function srange(a,b){return dp(dn(a))[0]===dp(dn(b))[0]?fd(a)+' to '+fd(b,true):fd(a,true)+' to '+fd(b,true)}
+const NAME={e:'Electricity',w:'Water',s:'Sewer',g:'Gas',L:'LADWP budget'};
+const COL={e:'#E69F00',w:'#0072B2',s:'#009E73',g:'#D55E00',L:'#8A9AA3'};
+const KEYS={all:['e','w','s','g'],e:['e'],ws:['w','s'],g:['g']};
+const UTILS=[['all','All utilities'],['e','Electricity'],['ws','Water and sewer'],['g','Gas']];
+const nice=max=>{if(!(max>0))return{top:1,step:.25};const raw=max/4,mag=Math.pow(10,Math.floor(Math.log10(raw))),r=raw/mag;const step=(r<=1?1:r<=2?2:r<=5?5:10)*mag;return{top:Math.ceil(max/step-1e-9)*step,step:step}};
+const sw=k=>'<i class="sw" style="background:'+COL[k]+'"></i>';
+
+/* ---------- data ---------- */
+const LS=D.ladwp, GS=D.gas;
+LS.forEach(s=>{if(s.kind==='bill')s.days=dn(s.end)-dn(s.start)});
+const sumPs=(s,ks)=>ks.reduce((a,k)=>a+s.ps[k],0);
+// flat paid items by service
+const ITEMS=[];
+LS.forEach(s=>['e','w','s'].forEach(k=>ITEMS.push({k:k,paid:s.paid,c:s.ps[k]})));
+GS.forEach(g=>{if(g.kind!=='unconf')ITEMS.push({k:'g',paid:g.paid,c:g.amt})});
+const inWin=p=>p>=D.winStart&&p<=D.updated;
+const LAST=ITEMS.reduce((m,i)=>i.paid>m?i.paid:m,'');
+const gasBills=GS.filter(g=>g.kind==='bill'), ladBills=LS.filter(s=>s.kind==='bill');
+const rangeTxt=MON[dp(dn(gasBills[0].start))[1]]+' '+dp(dn(gasBills[0].start))[0]+' to '+MON[dp(dn(gasBills[gasBills.length-1].end))[1]]+' '+dp(dn(gasBills[gasBills.length-1].end))[0];
+
+/* ---------- state ---------- */
+const S={view:'overview',util:'all',sel:{},pt:{}};
+const sumK=(ks,f)=>ITEMS.filter(i=>ks.includes(i.k)&&f(i)).reduce((a,i)=>a+i.c,0);
+
+/* ---------- ledger lines ---------- */
+const L=(a,b,cls)=>'<div class="line'+(cls?' '+cls:'')+'"><div>'+a+'</div><div class="r">'+b+'</div></div>';
+function stmtLines(s,scope){
+ const ks=scope==='all'?['e','w','s']:KEYS[scope];
+ let h='';
+ if(s.kind==='nobill'){
+  h+=L('Status','Paid, no bill on file');
+  ks.forEach(k=>h+=L(NAME[k],usd(s.ps[k])));
+  return h+L('<b>Paid total</b>','<b>'+usd(sumPs(s,ks))+'</b>')+L('Paid on',fd(s.paid,true));
+ }
+ h+=L('Service dates',srange(s.start,s.end))+L('Days',s.days);
+ if(ks.includes('e'))h+=L('Electricity use',ni.format(s.kwh)+' kWh');
+ if(ks.includes('w')||ks.includes('s'))h+=L('Water use',ni.format(s.hcf)+' HCF');
+ ks.forEach(k=>h+=L(NAME[k]+' charges',usd(s.ch[k])));
+ ks.forEach(k=>{const d=s.ps[k]-s.ch[k];if(d)h+=L('Credit correction, '+NAME[k].toLowerCase(),usd(d))});
+ return h+L('<b>Paid total</b>','<b>'+usd(sumPs(s,ks))+'</b>')+L('Paid on',fd(s.paid,true));
+}
+function gasLines(g){
+ if(g.kind==='nobill')return L('Status','Paid, no bill on file')+L('<b>Paid amount</b>','<b>'+usd(g.amt)+'</b>')+L('Paid on',fd(g.paid,true));
+ if(g.kind==='unconf')return L('Status','Paid, not confirmed as gas')+L('Amount',usd(g.amt))+L('Paid on',fd(g.paid,true))+'<p class="hint">The ledger codes this payment as an insurance installment. It is not counted in gas totals.</p>';
+ let h=L('Service dates',srange(g.start,g.end))+L('Days',g.days)+L('Gas use',ni.format(g.therms)+' therms');
+ if(g.base_allow!=null)h+=L('Baseline allowance',ni.format(g.base_allow)+' therms');
+ h+=L('Gas charges',money(g.gas));
+ [['cust','Customer charge'],['basec','Baseline charge'],['over','Over baseline charge'],['comm','Commodity charge']].forEach(p=>{if(g[p[0]]!=null)h+=L(p[1],usd(g[p[0]]),'sub')});
+ return h+L('Taxes and fees',money(g.tax))+L('<b>Paid total</b>','<b>'+usd(g.amt)+'</b>')+L('Paid on',fd(g.paid,true));
+}
+
+/* ---------- chart entries ---------- */
+function stmtEnt(s,scope){
+ const ks=KEYS[scope],d=s.end||s.paid;
+ return{date:d,parts:ks.map(k=>({k:k,v:s.ps[k]})),hat:s.kind==='nobill',
+  title:s.kind==='nobill'?'Paid '+fd(s.paid,true)+', no bill on file':srange(s.start,s.end),det:stmtLines(s,scope)};
+}
+function gasEnt(g){
+ const d=g.end||g.paid;
+ return{date:d,parts:[{k:'g',v:g.amt}],hat:g.kind==='nobill',unconf:g.kind==='unconf',
+  title:g.kind==='bill'?srange(g.start,g.end):'Paid '+fd(g.paid,true)+(g.kind==='unconf'?', not confirmed as gas':', no bill on file'),det:gasLines(g)};
+}
+function monthEnts(){
+ const lp=dp(dn(LAST)),end=lp[0]*12+lp[1],map={};
+ for(let i=end-23;i<=end;i++)map[i]={e:0,w:0,s:0,g:0,src:[]};
+ const mi=p=>{const t=dp(dn(p));return t[0]*12+t[1]};
+ LS.forEach(s=>{const m=map[mi(s.paid)];if(m){['e','w','s'].forEach(k=>m[k]+=s.ps[k]);m.src.push(L('LADWP, '+fd(s.paid)+(s.kind==='nobill'?' (no bill on file)':''),'<b>'+usd(s.total)+'</b>')+['e','w','s'].map(k=>L(NAME[k],usd(s.ps[k]),'sub')).join(''))}});
+ GS.forEach(g=>{const m=map[mi(g.paid)];if(m){if(g.kind!=='unconf')m.g+=g.amt;m.src.push(L('Gas, '+fd(g.paid)+(g.kind==='nobill'?' (no bill on file)':g.kind==='unconf'?' (not confirmed as gas, not counted)':''),'<b>'+usd(g.amt)+'</b>'))}});
+ return Object.keys(map).map(Number).sort((a,b)=>a-b).map(i=>{
+  const m=map[i],y=Math.floor(i/12),mo=i%12,tot=m.e+m.w+m.s+m.g;
+  return{date:y+'-'+String(mo+1).padStart(2,'0')+'-15',parts:['e','w','s','g'].map(k=>({k:k,v:m[k]})),title:MON[mo]+' '+y+', paid',
+   det:(m.src.length?m.src.join('')+L('<b>Paid this month</b>','<b>'+usd(tot)+'</b>'):'<p class="hint">No payments this month.</p>')};
+ });
+}
+function entriesFor(u){
+ if(u==='e')return LS.map(s=>stmtEnt(s,'e'));
+ if(u==='ws')return LS.map(s=>stmtEnt(s,'ws'));
+ if(u==='g')return GS.slice(-36).map(gasEnt);
+ return monthEnts();
+}
+
+/* ---------- stacked bar chart ---------- */
+function barsSvg(id,ents,w,o){
+ o=o||{};
+ const h=o.h||220,l=44,r=6,t=24,bt=o.bt||44,ph=h-t-bt;
+ const tot=e=>e.parts.reduce((a,p)=>a+p.v,0)/100;
+ const sc=nice(Math.max.apply(null,ents.map(tot))),slot=(w-l-r)/ents.length,bw=Math.max(5,Math.min(o.maxbw||99,slot*.7));
+ const y=v=>t+ph-v/sc.top*ph;
+ let s='<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" role="group" aria-label="'+esc(o.aria)+'"><defs>';
+ Object.keys(COL).forEach(k=>s+='<pattern id="h'+k+'" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff"/><line x1="0" y1="0" x2="0" y2="6" stroke="'+COL[k]+'" stroke-width="3"/></pattern>');
+ s+='</defs>';
+ for(let v=0;v<=sc.top+1e-9;v+=sc.step){const yy=y(v);s+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+(v===0?'#9fb0b5':'#E3EAEA')+'"/><text x="'+(l-5)+'" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="#60747E">'+(v>=1000?'$'+(v/1000)+'k':'$'+v)+'</text>'}
+ const groups={},sel=S.sel[id];
+ ents.forEach((e,i)=>{
+  const x=l+i*slot+(slot-bw)/2,isSel=i===sel,total=tot(e);
+  s+='<g data-i="'+i+'" role="button" tabindex="0" aria-pressed="'+isSel+'" aria-label="'+esc(e.title+', '+usd(total*100))+'"><rect x="'+(l+i*slot)+'" y="'+t+'" width="'+slot+'" height="'+(ph+bt-6)+'" fill="transparent"/>';
+  let base=0;
+  e.parts.forEach(p=>{
+   if(p.v<=0)return;
+   const y1=y(base+p.v/100);
+   s+='<rect x="'+x+'" y="'+y1+'" width="'+bw+'" height="'+Math.max(.5,y(base)-y1)+'" fill="'+((e.hat||p.hat)?'url(#h'+p.k+')':e.unconf?'#fff':COL[p.k])+'" stroke="'+(e.hat||p.hat||e.unconf?(e.unconf?'#60747E':COL[p.k]):'#fff')+'" stroke-width="'+(e.hat||p.hat||e.unconf?1.2:.6)+'"'+(e.unconf?' stroke-dasharray="3 2"':'')+'/>';
+   base+=p.v/100;
+  });
+  if(isSel)s+='<rect x="'+(x-2)+'" y="'+(y(total)-2)+'" width="'+(bw+4)+'" height="'+(y(0)-y(total)+2)+'" rx="2" fill="none" stroke="#123347" stroke-width="2"/>';
+  if(o.vals||isSel){const txt=usdk(total*100),tw=txt.length*6.4+8;let tx=x+bw/2-tw/2;tx=Math.max(l,Math.min(w-r-tw,tx));const ty=Math.max(0,y(total)-21);
+   s+=(isSel&&!o.vals)?'<rect x="'+tx+'" y="'+ty+'" width="'+tw+'" height="17" rx="5" fill="#123347"/><text x="'+(tx+tw/2)+'" y="'+(ty+12.5)+'" text-anchor="middle" font-size="11" font-weight="700" fill="#fff">'+txt+'</text>':'<text x="'+(x+bw/2)+'" y="'+(y(total)-5)+'" text-anchor="middle" font-size="11" font-weight="600" fill="#123347">'+txt+'</text>'}
+  if(o.labels){s+='<text x="'+(x+bw/2)+'" y="'+(t+ph+15)+'" text-anchor="middle" font-size="12" font-weight="600" fill="#123347">'+esc(e.lab)+'</text>';if(e.sub)s+='<text x="'+(x+bw/2)+'" y="'+(t+ph+29)+'" text-anchor="middle" font-size="10.5" fill="#60747E">'+esc(e.sub)+'</text>'}
+  else{const yr=e.date.slice(0,4);if(slot>=20)s+='<text x="'+(x+bw/2)+'" y="'+(t+ph+14)+'" text-anchor="middle" font-size="'+(slot<24?9:11)+'" fill="#60747E">'+MON[+e.date.slice(5,7)-1]+'</text>';(groups[yr]=groups[yr]||[]).push(l+i*slot)}
+  s+='</g>';
+ });
+ Object.keys(groups).forEach(yr=>{const g=groups[yr],x1=g[0]+3,x2=g[g.length-1]+slot-3;
+  s+='<line x1="'+x1+'" x2="'+x2+'" y1="'+(t+ph+(slot>=20?22:8))+'" y2="'+(t+ph+(slot>=20?22:8))+'" stroke="#9fb0b5"/><text x="'+((x1+x2)/2)+'" y="'+(t+ph+(slot>=20?37:23))+'" text-anchor="middle" font-size="12" font-weight="600" fill="#123347">'+(x2-x1<26?"'"+yr.slice(2):yr)+'</text>'});
+ return s+'</svg>';
+}
+
+/* ---------- line chart (usage and price) ---------- */
+function lineSvg(id,c,w){
+ const h=190,l=46,r=8,t=14,bt=26,ph=h-t-bt,xs=c.x,x0=xs[0]-20,x1=xs[xs.length-1]+20;
+ const all=[].concat.apply([],c.series.map(s=>s.y.filter(v=>v!=null)));
+ const sc=nice(Math.max.apply(null,all)),X=d=>l+(d-x0)/(x1-x0)*(w-l-r),Y=v=>t+ph-v/sc.top*ph;
+ let s='<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" role="group" aria-label="'+esc(c.title)+'">';
+ for(let v=0;v<=sc.top+1e-9;v+=sc.step){const yy=Y(v);s+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+yy+'" y2="'+yy+'" stroke="'+(v===0?'#9fb0b5':'#E3EAEA')+'"/><text x="'+(l-5)+'" y="'+(yy+4)+'" text-anchor="end" font-size="11" fill="#60747E">'+c.axis(v)+'</text>'}
+ for(let y=dp(x0)[0]+1;y<=dp(x1)[0];y++){const xx=X(Date.UTC(y,0,1)/864e5);s+='<line x1="'+xx+'" x2="'+xx+'" y1="'+t+'" y2="'+(t+ph)+'" stroke="#EEF2F2"/><text x="'+xx+'" y="'+(h-8)+'" text-anchor="middle" font-size="11" fill="#60747E">'+y+'</text>'}
+ const sel=S.pt[id]==null?xs.length-1:S.pt[id];
+ c.series.forEach(se=>{
+  let d='',prev=null;
+  se.y.forEach((v,i)=>{if(v==null){prev=null;return}d+=(prev!==null&&xs[i]-xs[prev]<=c.brk?'L':'M')+X(xs[i]).toFixed(1)+' '+Y(v).toFixed(1);prev=i});
+  s+='<path d="'+d+'" fill="none" stroke="'+se.col+'" stroke-width="2"/>';
+  se.y.forEach((v,i)=>{if(v!=null)s+='<circle cx="'+X(xs[i]).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="'+(i===sel?5:2.2)+'" fill="'+(i===sel?'#fff':se.col)+'" stroke="'+se.col+'" stroke-width="'+(i===sel?2.5:0)+'"/>'});
+ });
+ s+='<line x1="'+X(xs[sel])+'" x2="'+X(xs[sel])+'" y1="'+t+'" y2="'+(t+ph)+'" stroke="#123347" stroke-dasharray="3 3"/>';
+ return s+'<rect class="hit" x="'+l+'" y="0" width="'+(w-l-r)+'" height="'+h+'" fill="transparent"/></svg>';
+}
+function lineBlock(id,c){
+ const sel=S.pt[id]==null?c.x.length-1:S.pt[id];
+ return '<h3>'+esc(c.title)+'</h3><div class="legend">'+c.series.map(s=>'<span><i style="background:'+s.col+'"></i>'+esc(s.name)+'</span>').join('')+'</div><div class="chart" data-chart="'+id+'" data-line="1"></div>'+
+  '<div class="sel"><div class="hd">'+esc(c.when[sel])+'</div>'+c.series.map(s=>s.y[sel]==null?'':'<div>'+esc(s.name)+': <b>'+c.fmt(s.y[sel])+'</b></div>').join('')+'</div>';
+}
+function usageCharts(u){
+ const rows=u==='g'?gasBills:ladBills,x=rows.map(r=>dn(r.end)),when=rows.map(r=>srange(r.start,r.end)+' ('+r.days+' days)');
+ const days=r=>r.days;
+ if(u==='e')return[
+  {id:'e1',title:'Electricity use per day',x:x,when:when,brk:100,axis:v=>String(+v.toFixed(1)),fmt:v=>n1.format(v)+' kWh per day',series:[{name:'kWh per day',col:COL.e,y:rows.map(r=>r.kwh/days(r))}]},
+  {id:'e2',title:'Electricity price per kWh',x:x,when:when,brk:100,axis:v=>'$'+(+v.toFixed(2)),fmt:v=>'$'+n3.format(v)+' per kWh',series:[{name:'Electricity charges / kWh',col:COL.e,y:rows.map(r=>r.ps.e/100/r.kwh)}]}];
+ if(u==='ws')return[
+  {id:'w1',title:'Water use per day (sewer is charged on the same HCF)',x:x,when:when,brk:100,axis:v=>String(+v.toFixed(1)),fmt:v=>n1.format(v)+' HCF per day',series:[{name:'HCF per day',col:COL.w,y:rows.map(r=>r.hcf/days(r))}]},
+  {id:'w2',title:'Price per HCF',x:x,when:when,brk:100,axis:v=>'$'+(+v.toFixed(0)),fmt:v=>'$'+nf.format(v)+' per HCF',series:[{name:'Water',col:COL.w,y:rows.map(r=>r.ps.w/100/r.hcf)},{name:'Sewer',col:COL.s,y:rows.map(r=>r.ps.s/100/r.hcf)},{name:'Water and sewer',col:'#172C35',y:rows.map(r=>(r.ps.w+r.ps.s)/100/r.hcf)}]}];
+ return[
+  {id:'g1',title:'Gas use per day',x:x,when:when,brk:50,axis:v=>String(+v.toFixed(1)),fmt:v=>n1.format(v)+' therms per day',series:[{name:'Therms per day',col:COL.g,y:rows.map(r=>r.therms/days(r))}]},
+  {id:'g2',title:'Gas price per therm',x:x,when:when,brk:50,axis:v=>'$'+(+v.toFixed(1)),fmt:v=>'$'+nf.format(v)+' per therm',series:[{name:'Total bill / therms',col:COL.g,y:rows.map(r=>r.amt/100/r.therms)}]}];
+}
+const CH={};  // chart id -> function(width) returning svg
+const LINES={};
+
+/* ---------- views ---------- */
+function seg(act,opts,cur){return '<div class="seg" role="group">'+opts.map(o=>'<button type="button" data-act="'+act+'" data-val="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+esc(o[1])+'</button>').join('')+'</div>'}
+function header(){
+ return '<header class="hdr"><h1>HOA utilities</h1><div class="sub">'+rangeTxt+' &middot; Updated Dec 2, 2026</div></header>'+seg('util',UTILS,S.util)+
+  '<nav class="main" aria-label="Sections">'+[['overview','Overview'],['years','Years'],['usage','Usage'],['bills','Bills']].map(o=>'<button type="button" data-act="view" data-val="'+o[0]+'"'+(S.view===o[0]?' aria-current="page"':'')+'>'+o[1]+'</button>').join('')+'</nav><div style="height:12px"></div>';
+}
+function legend(ks,extra){return '<div class="legend">'+ks.map(k=>'<span>'+sw(k)+NAME[k]+'</span>').join('')+(extra||'')+'</div>'}
+function covLine(name,rows,endLabel,end){
+ const ps=rows.map(r=>r.paid).sort();
+ return '<div class="line"><div><b>'+name+'</b><br><span class="small muted">'+rows.length+' bills paid '+fd(ps[0],true)+' to '+fd(ps[ps.length-1],true)+'. Service through '+fd(end,true)+'.</span></div></div>';
+}
+function vOverview(){
+ const ks=KEYS[S.util],T={};
+ ['e','w','s','g'].forEach(k=>T[k]=sumK([k],i=>inWin(i.paid)));
+ const tot=ks.reduce((a,k)=>a+T[k],0),all=T.e+T.w+T.s+T.g;
+ const lw=LS.filter(s=>inWin(s.paid)&&s.kind==='bill'),gw=GS.filter(g=>inWin(g.paid)&&g.kind==='bill');
+ const lend=lw.reduce((m,s)=>s.end>m?s.end:m,''),gend=gw.reduce((m,g)=>g.end>m?g.end:m,'');
+ const name=S.util==='all'?'All utilities':UTILS.find(u=>u[0]===S.util)[1];
+ let h='<section class="card"><p class="muted small" style="margin:0 0 2px">Paid in the last 12 months, '+esc(name)+'</p><div class="big">'+usd(tot)+'</div><p class="small muted" style="margin:4px 0 0">Payments dated '+fd(D.winStart,true)+' to '+fd(D.updated,true)+'.</p>'+
+  '<div class="metrics"><div class="metric"><b>'+usd(Math.round(tot/12))+'</b><span>Average per month (total / 12)</span></div></div>';
+ h+='<div style="margin-top:10px">'+(S.util==='all'||S.util==='e'||S.util==='ws'?covLine('LADWP (electricity, water, sewer)',lw,'',lend):'')+(S.util==='all'||S.util==='g'?covLine('SoCalGas',gw,'',gend):'')+'</div>';
+ h+='<p class="hint">LADWP data ends with the bill dated '+fd(ladBills[ladBills.length-1].end,true)+'. Gas data ends with the bill for service through '+fd(gasBills[gasBills.length-1].end,true)+'.</p></section>';
+ const order=['e','w','s','g'].sort((a,b)=>T[b]-T[a]);
+ h+='<section class="card"><h2>Split by utility</h2><div class="split" role="img" aria-label="Share of last 12 months paid">'+order.map(k=>'<i style="width:'+T[k]/all*100+'%;background:'+COL[k]+'"></i>').join('')+'</div>';
+ order.forEach(k=>h+='<div class="rank'+(ks.includes(k)?'':' off')+'"><span>'+sw(k)+NAME[k]+'</span><span class="v">'+usd(T[k])+'</span><span class="p">'+Math.round(T[k]/all*100)+'%</span></div>');
+ h+='<p class="hint">Share of all four utilities, last 12 months. Total '+usd(all)+'.</p></section>';
+ const id='ov';if(S.sel[id]==null)S.sel[id]=-1;
+ const ents=entriesFor(S.util);if(S.sel[id]<0||S.sel[id]>=ents.length)S.sel[id]=ents.length-1;
+ CH[id]=w=>barsSvg(id,ents,w,{aria:'Bar chart of amounts paid',vals:false});
+ const e=ents[S.sel[id]];
+ const ttl=S.util==='all'?'Paid per month, last 24 months':S.util==='g'?'Each gas payment, latest 36':'Each bill';
+ h+='<section class="card"><h2>'+ttl+'</h2><p class="small muted">Tap a bar for details.</p>'+legend(ks,ents.some(x=>x.hat)?'<span><i class="hat"></i>No bill on file</span>':'')+'<div class="chart" data-chart="'+id+'"></div><div class="sel"><div class="hd">'+esc(e.title)+'</div>'+e.det+'</div>'+
+  (S.util==='g'?'<p class="hint">Older gas payments are in Bills.</p>':'')+(S.util==='all'?'<p class="hint">Months are by payment date. LADWP bills every 2 months.</p>':'')+'</section>';
+ h+=hints();
+ return h;
+}
+function hints(){
+ return '<details class="card"><summary><b>Good to know</b></summary><ul class="plain small">'+
+  '<li>LADWP bills every 2 months and covers 3 services on one account: electricity, water and sewer.</li>'+
+  '<li>The electricity meter covers common-area lights only. Units have their own meters.</li>'+
+  '<li>Sewer is charged from water use.</li>'+
+  '<li>Gas heats the building\'s hot water (central water heater).</li>'+
+  '<li>Some gas bills are not on file. Those months show the ledger payment only.</li>'+
+  '<li>Amounts are what was billed and paid.</li></ul></details>';
+}
+
+function yearData(){
+ const Y=[2021,2022,2023,2024,2025,2026],ks=KEYS[S.util];
+ return Y.map(y=>{const o={y:y};['e','w','s','g'].forEach(k=>o[k]=sumK([k],i=>i.paid.slice(0,4)==String(y)));return o});
+}
+function vYears(){
+ const ks=KEYS[S.util],YD=yearData(),last=ITEMS.filter(i=>ks.includes(i.k)).reduce((m,i)=>i.paid>m?i.paid:m,'');
+ const ents=YD.map(o=>({date:o.y+'-06-15',lab:String(o.y),sub:o.y===2026?'partial':o.y===2021?'gaps':'',parts:ks.map(k=>({k:k,v:o[k]})),title:o.y+(o.y===2026?' (partial, to '+fd(last)+')':''),
+  det:ks.map(k=>L(NAME[k],usd(o[k]))).join('')+L('<b>Total</b>','<b>'+usd(ks.reduce((a,k)=>a+o[k],0))+'</b>')}));
+ const b=D.budget;let bud=null;
+ if(S.util==='all')bud={date:'2027-06-15',lab:'2027',sub:'budget',hat:true,parts:[{k:'L',v:b.ladwp},{k:'g',v:b.gas}],title:'2027 budget',det:L('LADWP (water, sewer, power)',usd(b.ladwp))+L('Gas',usd(b.gas))+L('<b>Total</b>','<b>'+usd(b.ladwp+b.gas)+'</b>')};
+ if(S.util==='g')bud={date:'2027-06-15',lab:'2027',sub:'budget',hat:true,parts:[{k:'g',v:b.gas}],title:'2027 budget, gas',det:L('Gas',usd(b.gas))};
+ if(bud)ents.push(bud);
+ const id='yr';if(S.sel[id]==null||S.sel[id]>=ents.length)S.sel[id]=Math.min(5,ents.length-1);
+ CH[id]=w=>barsSvg(id,ents,w,{aria:'Bar chart of amounts paid per year',labels:true,vals:true,bt:42,maxbw:64});
+ const e=ents[S.sel[id]];
+ let h='<section class="card"><h2>Paid per year</h2><p class="small muted">By payment date, like the ledger. Tap a bar for details.</p>'+legend(ks,bud?'<span><i class="hat"></i>2027 budget</span>':'')+'<div class="chart" data-chart="'+id+'"></div><div class="sel"><div class="hd">'+esc(e.title)+'</div>'+e.det+'</div>';
+ h+='<p class="hint">2026 is partial: payments up to '+fd(last,true)+'. 2021 has gaps: some payments have no bill on file.</p></section>';
+ h+='<section class="card"><h2>Each year</h2>';
+ YD.slice().reverse().forEach(o=>{
+  const t=ks.reduce((a,k)=>a+o[k],0);
+  h+='<details class="row"><summary><span class="t"><b>'+o.y+(o.y===2026?' (partial)':'')+'</b></span><span class="a">'+usd(t)+'</span></summary><div class="body">'+ks.map(k=>L(sw(k)+NAME[k],usd(o[k]))).join('')+'</div></details>';
+ });
+ h+='<p class="hint">2021: 2 LADWP payments and 9 gas payments have no bill on file. The Dec 18, 2021 payment of '+usd(D.unconfirmed.amt)+' is coded as an insurance installment, so it is not counted as gas.</p></section>';
+ h+='<section class="card"><h2>2027 budget</h2><p class="small muted">Set by the board. One reference amount, not a forecast.</p>';
+ if(S.util!=='g')h+=L('LADWP (water, sewer, power)',usd(b.ladwp));
+ if(S.util==='all'||S.util==='g')h+=L('Gas',usd(b.gas));
+ if(S.util==='all')h+=L('<b>Total</b>','<b>'+usd(b.ladwp+b.gas)+'</b>');
+ if(S.util==='e'||S.util==='ws')h+='<p class="hint">The LADWP budget is one amount for all three services, so it is not split here.</p>';
+ return h+'</section>'+hints();
+}
+
+function vUsage(){
+ const us=S.util==='all'?['e','ws','g']:[S.util];
+ let h='';
+ us.forEach(u=>{
+  const cs=usageCharts(u),title=u==='e'?'Electricity':u==='ws'?'Water and sewer':'Gas';
+  h+='<section class="card"><h2>'+title+'</h2><p class="small muted">Tap a chart to read a bill.</p>';
+  cs.forEach(c=>{LINES[c.id]=c;h+=lineBlock(c.id,c)});
+  h+='<p class="hint">'+(u==='e'?'Price is electricity charges divided by kWh, so fixed charges are included. Common-area lights only.':u==='ws'?'1 HCF = 748 gallons. Price is the charges for each service divided by HCF.':'Price is the total bill divided by therms, so taxes and fees are included. Gas heats the central water heater.')+'</p></section>';
+ });
+ return h;
+}
+
+function ledgerRows(){
+ const rows=[],u=S.util;
+ if(u!=='g')LS.forEach(s=>rows.push({paid:s.paid,s:s}));
+ if(u==='g'||u==='all')GS.forEach(g=>rows.push({paid:g.paid,g:g}));
+ return rows.sort((a,b)=>a.paid<b.paid?1:a.paid>b.paid?-1:0);
+}
+function vBills(){
+ const rows=ledgerRows(),u=S.util,ks=KEYS[u];
+ let tot=0,h='<section class="card"><h2>All bills, newest first</h2><p class="small muted">Tap a row for details. Missing bills are shown in place.</p>';
+ rows.forEach(r=>{
+  let title,amt,body,chip='';
+  if(r.s){const s=r.s,sc=u==='all'?'all':u,k2=u==='all'?['e','w','s']:ks;amt=sumPs(s,k2);tot+=amt;body=stmtLines(s,sc);
+   title=(u==='all'?'LADWP: ':'')+(s.kind==='bill'?srange(s.start,s.end):'Paid '+fd(s.paid,true));
+   if(s.kind==='nobill')chip=' <span class="chip gap">Paid, no bill on file</span>'}
+  else{const g=r.g;amt=g.amt;if(g.kind!=='unconf')tot+=amt;body=gasLines(g);
+   title=(u==='all'?'Gas: ':'')+(g.kind==='bill'?srange(g.start,g.end):'Paid '+fd(g.paid,true));
+   if(g.kind==='nobill')chip=' <span class="chip gap">Paid, no bill on file</span>';
+   if(g.kind==='unconf')chip=' <span class="chip gap">Paid, not confirmed as gas</span>'}
+  const sub=(r.s&&r.s.kind==='nobill')||(r.g&&r.g.kind!=='bill')?'':'Paid '+fd(r.paid,true);
+  h+='<details class="row"><summary><span class="t"><b>'+esc(title)+'</b>'+(sub?'<span class="small muted">'+sub+'</span>':'')+chip+'</span><span class="a">'+usd(amt)+'</span></summary><div class="body">'+body+'</div></details>';
+ });
+ h+='<div class="line" style="border-top:2px solid var(--border)"><div><b>Total of '+rows.length+' rows</b><br><span class="small muted">'+(u==='g'||u==='all'?'Excludes the payment not confirmed as gas. ':'')+'Range '+fd(rows[rows.length-1].paid,true)+' to '+fd(rows[0].paid,true)+'.</span></div><div class="r"><b>'+usd(tot)+'</b></div></div></section>';
+ return h+hints();
+}
+
+/* ---------- render ---------- */
+function render(keep){
+ const y=window.scrollY;
+ const v=S.view==='overview'?vOverview():S.view==='years'?vYears():S.view==='usage'?vUsage():vBills();
+ document.getElementById('app').innerHTML=header()+v;
+ drawCharts();
+ if(keep)window.scrollTo(0,y);
+}
+function drawCharts(){
+ document.querySelectorAll('.chart[data-chart]').forEach(el=>{
+  const id=el.dataset.chart,w=Math.floor(el.clientWidth||el.parentNode.clientWidth);
+  if(w<100)return;
+  el.innerHTML=el.dataset.line?lineSvg(id,LINES[id],w):CH[id](w);
+ });
+}
+document.addEventListener('click',ev=>{
+ const a=ev.target.closest('[data-act]');
+ if(a){
+  if(a.dataset.act==='util'){S.util=a.dataset.val;S.sel={};render(true)}
+  if(a.dataset.act==='view'){S.view=a.dataset.val;S.sel={};render(false);window.scrollTo(0,0)}
+  return;
+ }
+ const hit=ev.target.closest('.hit');
+ if(hit){
+  const ch=hit.closest('.chart'),id=ch.dataset.chart,c=LINES[id],svg=hit.ownerSVGElement,bb=svg.getBoundingClientRect(),px=ev.clientX-bb.left;
+  const l=46,r=8,w=bb.width,x0=c.x[0]-20,x1=c.x[c.x.length-1]+20;
+  let best=0,bd=1e9;c.x.forEach((d,i)=>{const dd=Math.abs(l+(d-x0)/(x1-x0)*(w-l-r)-px);if(dd<bd){bd=dd;best=i}});
+  S.pt[id]=best;render(true);return;
+ }
+ const g=ev.target.closest('[data-i]');
+ if(g){S.sel[g.closest('.chart').dataset.chart]=+g.dataset.i;render(true)}
+});
+document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('[data-i]')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawCharts,80)});
+render(false);
+</script>
+</body>
+</html>
