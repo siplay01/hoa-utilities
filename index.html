@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>HOA utilities</title>
+<title>Coldmill Manor HOA: utilities</title>
 <link rel="icon" href="data:,">
 <style>
 :root{--bg:#F3F6F4;--surface:#fff;--ink:#172C35;--muted:#60747E;--border:#D9E3E3;--navy:#123347;--blue:#315E93;--blue-soft:#E8EFF7;--amber-soft:#FFF8E9;--ce:#E69F00;--cw:#0072B2;--cs:#009E73;--cg:#D55E00;--radius:14px;--nav-h:58px}
@@ -271,7 +271,7 @@ const LINES={};
 /* ---------- views ---------- */
 function seg(act,opts,cur){return '<div class="seg" role="group">'+opts.map(o=>'<button type="button" data-act="'+act+'" data-val="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+esc(o[1])+'</button>').join('')+'</div>'}
 function header(){
- return '<header class="hdr"><h1>HOA utilities</h1><div class="sub">'+rangeTxt+' &middot; Updated Dec 2, 2026</div></header>'+seg('util',UTILS,S.util)+
+ return '<header class="hdr"><h1>Coldmill Manor HOA: utilities</h1><div class="sub">'+rangeTxt+' &middot; Updated Dec 2, 2026</div></header>'+seg('util',UTILS,S.util)+
   '<nav class="main" aria-label="Sections">'+[['overview','Overview'],['years','Years'],['usage','Usage'],['bills','Months']].map(o=>'<button type="button" data-act="view" data-val="'+o[0]+'"'+(S.view===o[0]?' aria-current="page"':'')+'>'+o[1]+'</button>').join('')+'</nav><div style="height:12px"></div>';
 }
 function legend(ks,extra){return '<div class="legend">'+ks.map(k=>'<span>'+sw(k)+NAME[k]+'</span>').join('')+(extra||'')+'</div>'}
