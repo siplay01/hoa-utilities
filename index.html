@@ -152,7 +152,7 @@ const gasBills=GS.filter(g=>g.kind==='bill'), ladBills=LS.filter(s=>s.kind==='bi
 const rangeTxt=MON[dp(dn(gasBills[0].start))[1]]+' '+dp(dn(gasBills[0].start))[0]+' to '+MON[dp(dn(gasBills[gasBills.length-1].end))[1]]+' '+dp(dn(gasBills[gasBills.length-1].end))[0];
 
 /* ---------- state ---------- */
-const S={view:'overview',util:'all',sel:{},pt:{},only:{},per:'l12',tr:'all',yf:'2026',ym:'cost'};
+const S={view:'overview',util:'all',sel:{},pt:{},only:{},per:'l12',tr:'all',yf:'2026',ym:'use'};
 const TR=[['all','All years'],['2026','2026'],['2025','2025'],['2024','2024'],['2023','2023'],['2022','2022']];
 const PERS=[['l12','Last 12 months'],['2025','2025'],['2024','2024'],['2023','2023'],['2022','2022']];
 const perWin=()=>S.per==='l12'?[D.winStart,D.updated]:[S.per+'-01-01',S.per+'-12-31'];
@@ -352,38 +352,44 @@ function yearData(){
 }
 
 const MSH=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-function yoyVal(r,ks,metric){
- if(metric==='cost'){return ks.every(k=>r[k]!=null)?ks.reduce((a,k)=>a+r[k],0)/100:null}
- const u=S.util==='e'?'uE':S.util==='g'?'uG':'uW';return r[u]==null?null:r[u];
+const UNIT={e:['uE','kWh a day',1],ws:['uW','HCF a day',2],g:['uG','therms a day',1]},UNAME={e:'Electricity',ws:'Water (sewer is charged on the same HCF)',g:'Gas'};
+function yoySeries(u,metric){
+ const ks=u==='all'?KEYS.all:u==='ws'?['w','s']:[u],yrs=['2022','2023','2024','2025','2026'],V={};
+ yrs.forEach(y=>{V[y]=MSH.map((_,i)=>{const m=y+'-'+String(i+1).padStart(2,'0'),r=MCOST.find(x=>x.m===m);if(!r)return null;
+  if(metric==='cost')return ks.every(k=>r[k]!=null)?ks.reduce((a,k)=>a+r[k],0)/100:null;
+  const k=UNIT[u][0],dim=new Date(Date.UTC(+y,i+1,0)).getUTCDate();return r[k]==null?null:r[k]/dim})});
+ return {yrs:yrs,V:V};
 }
-function yoyBlock(){
- const ks=KEYS[S.util],metric=(S.util==='all')?'cost':S.ym,unit=S.util==='e'?'kWh':S.util==='g'?'therms':'HCF';
- const yrs=['2022','2023','2024','2025','2026'],V={};
- yrs.forEach(y=>{V[y]=MSH.map((_,i)=>{const r=MCOST.find(x=>x.m===y+'-'+String(i+1).padStart(2,'0'));return r?yoyVal(r,ks,metric):null})});
- if(!yrs.includes(S.yf))S.yf='2026';
- const fmt=v=>metric==='cost'?usd0(Math.round(v*100)):ni.format(v)+' '+unit;
- CH.yoy=w=>{
-  const h=220,l=44,r=34,t=10,b=24,all=yrs.flatMap(y=>V[y]).filter(v=>v!=null),sc=nice(Math.max(...all)),pw=w-l-r,ph=h-t-b;
+function yoyChart(id,u,metric){
+ const {yrs,V}=yoySeries(u,metric),dg=metric==='cost'?0:UNIT[u][2],unit=metric==='cost'?'':' '+UNIT[u][1];
+ const fmt=v=>metric==='cost'?usd0(Math.round(v*100)):v.toFixed(dg);
+ CH[id]=w=>{
+  const h=200,l=40,r=30,t=10,b=24,all=yrs.flatMap(y=>V[y]).filter(v=>v!=null),sc=nice(Math.max(...all)),pw=w-l-r,ph=h-t-b;
   const X=i=>l+i*pw/11,Y=v=>t+ph-(v/sc.top)*ph;let o='<svg width="'+w+'" height="'+h+'" role="img" aria-label="Year over year by month">';
-  for(let v=0;v<=sc.top+1e-9;v+=sc.step)o+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#E3EAEA"/><text x="'+(l-5)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" fill="#60747E">'+(metric==='cost'?(v>=1000?'$'+(+(v/1000).toFixed(1))+'k':'$'+v):ni.format(v))+'</text>';
+  for(let v=0;v<=sc.top+1e-9;v+=sc.step)o+='<line x1="'+l+'" x2="'+(w-r)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#E3EAEA"/><text x="'+(l-5)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" fill="#60747E">'+(metric==='cost'?(v>=1000?'$'+(+(v/1000).toFixed(1))+'k':'$'+v):(+v.toFixed(2)))+'</text>';
   MSH.forEach((m,i)=>{if(w>360||i%2===0)o+='<text x="'+X(i)+'" y="'+(h-6)+'" text-anchor="middle" font-size="11" fill="#60747E">'+m+'</text>'});
   yrs.slice().sort((a,b)=>(a===S.yf)-(b===S.yf)).forEach(y=>{
    const f=y===S.yf,col=f?'#123347':'#AAB8BE';let d='',pen=false,lastI=-1;
    V[y].forEach((v,i)=>{if(v==null){pen=false;return}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true;lastI=i});
    o+='<path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(f?3:1.5)+'"/>';
    if(f)V[y].forEach((v,i)=>{if(v!=null)o+='<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(v).toFixed(1)+'" r="3" fill="#123347"/>'});
-   if(f&&lastI>=0)o+='<text x="'+(X(lastI)+4)+'" y="'+(Y(V[y][lastI])+4)+'" font-size="10.5" font-weight="'+(f?700:400)+'" fill="'+col+'">'+y.slice(2)+"'"+'</text>';
+   if(f&&lastI>=0)o+='<text x="'+(X(lastI)+4)+'" y="'+(Y(V[y][lastI])+4)+'" font-size="10.5" font-weight="700" fill="#123347">'+y.slice(2)+"'"+'</text>';
   });
   return o+'</svg>';
  };
  const prev=String(+S.yf-1),rows=MSH.map((m,i)=>{const a=V[S.yf][i],p=V[prev]?V[prev][i]:null;if(a==null&&p==null)return '';
   const ch=(a!=null&&p)?(a-p)/p*100:null,cls=ch==null?'':ch>=15?' class="up"':ch<=-15?' class="dn"':'';
   return '<tr><td>'+m+'</td><td>'+(a==null?'&ndash;':fmt(a))+'</td><td>'+(p==null?'&ndash;':fmt(p))+'</td><td'+cls+'>'+(ch==null?'&ndash;':(ch>0?'+':'')+Math.round(ch)+'%')+'</td></tr>'}).join('');
- return '<section class="card"><h2>Year over year</h2>'+seg('yf',yrs.map(y=>[y,y]),S.yf)+
-  (S.util==='all'?'':'<div style="margin-top:8px">'+seg('ym',[['cost','Cost'],['use','Use ('+unit+')']],S.ym)+'</div>')+
-  '<p class="small muted" style="margin:8px 0 0">Each line is one year, by month. '+S.yf+' is the dark line; other years are grey.</p><div class="chart" data-chart="yoy"></div>'+
-  '<table class="tb yoy"><tr><th>Month</th><th>'+S.yf+'</th><th>'+prev+'</th><th>Change</th></tr>'+rows+'</table>'+
-  '<p class="hint">Green: 15% or more above the year before. Grey: 15% or more below. LADWP bills are spread over the days they cover, so months are estimates. A dash means no bill covers that month.</p></section>';
+ return '<div class="chart" data-chart="'+id+'"></div><details class="row"><summary><span class="t"><b>Month by month, '+S.yf+' vs '+prev+'</b><span class="small muted">'+(metric==='cost'?'dollars':UNIT[u][1])+'</span></span></summary><div class="body"><table class="tb yoy"><tr><th>Month</th><th>'+S.yf+'</th><th>'+prev+'</th><th>Change</th></tr>'+rows+'</table></div></details>';
+}
+function yoyBlock(){
+ const yrs=['2022','2023','2024','2025','2026'];if(!yrs.includes(S.yf))S.yf='2026';
+ const metric=S.ym,us=S.util==='all'?['e','ws','g']:[S.util];
+ let h='<section class="card"><h2>Year over year</h2>'+seg('yf',yrs.map(y=>[y,y]),S.yf)+'<div style="margin-top:8px">'+seg('ym',[['use','Use'],['cost','Cost']],S.ym)+'</div>'+
+  '<p class="small muted" style="margin:8px 0 0">One line per year, by month. '+S.yf+' is the dark line, other years are grey. '+(metric==='use'?'Use is shown per day, so short and long months compare fairly.':'Cost depends on prices, which we do not control.')+'</p>';
+ if(metric==='cost'&&S.util==='all')h+=yoyChart('yoyall','all','cost');
+ else us.forEach(u=>{h+=(us.length>1?'<h3 style="margin-top:14px">'+UNAME[u]+' <span class="small muted">'+(metric==='use'?UNIT[u][1]:'')+'</span></h3>':'<p class="small muted" style="margin:6px 0 0">'+(metric==='use'?UNIT[u][1]:'')+'</p>')+yoyChart('yoy'+u,u,metric)});
+ return h+'<p class="hint">Green: 15% or more above the year before. Grey: 15% or more below. LADWP bills are spread over the days they cover, so months are estimates. A dash means no bill covers that month.</p></section>';
 }
 function vYears(){
  const ks=KEYS[S.util],YD=yearData(),last=ITEMS.filter(i=>ks.includes(i.k)).reduce((m,i)=>i.paid>m?i.paid:m,'');
@@ -446,7 +452,7 @@ function changeNotes(b,k){
 const MCOST=(()=>{ // cents per calendar month per service, prorated by service days; only fully covered months
  const M={},cov={};
  const add=(k,st,en,c)=>{const a=dn(st),b=dn(en),n=b-a;for(let d=a;d<b;d++){const dt=new Date(d*864e5),m=dt.getUTCFullYear()+'-'+String(dt.getUTCMonth()+1).padStart(2,'0');M[m]=M[m]||{};cov[m]=cov[m]||{};M[m][k]=(M[m][k]||0)+c/n;cov[m][k]=(cov[m][k]||0)+1}};
- ladBills.forEach(b=>{['e','w','s'].forEach(k=>add(k,b.start,b.end,b.ps[k]));add('uE',b.start,b.end,b.kwh);add('uW',b.start,b.end,b.hcf)});
+ ladBills.forEach(b=>{['e','w','s'].forEach(k=>add(k,b.start,b.end,b.ps[k]));if(b.start!=='2025-06-02'&&b.start!=='2025-08-04')add('uE',b.start,b.end,b.kwh);else if(b.start==='2025-06-02')add('uE','2025-06-02','2025-10-01',4040); /* uneven meter read: use the two-bill total */add('uW',b.start,b.end,b.hcf)});
  gasBills.forEach((g,i)=>{const nx=gasBills[i+1],e=nx&&dn(nx.start)-dn(g.end)===1?nx.start:g.end;add('g',g.start,e,g.amt);add('uG',g.start,e,g.therms)}); // some gas bills list an inclusive end date
  const out=[];Object.keys(M).sort().forEach(m=>{const y=+m.slice(0,4),mo=+m.slice(5),dim=new Date(Date.UTC(y,mo,0)).getUTCDate(),r={m:m};
   ['e','w','s','g','uE','uW','uG'].forEach(k=>r[k]=(cov[m][k]||0)>=dim?M[m][k]:null);out.push(r)});
