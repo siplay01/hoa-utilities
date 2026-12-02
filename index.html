@@ -128,7 +128,10 @@ const gasBills=GS.filter(g=>g.kind==='bill'), ladBills=LS.filter(s=>s.kind==='bi
 const rangeTxt=MON[dp(dn(gasBills[0].start))[1]]+' '+dp(dn(gasBills[0].start))[0]+' to '+MON[dp(dn(gasBills[gasBills.length-1].end))[1]]+' '+dp(dn(gasBills[gasBills.length-1].end))[0];
 
 /* ---------- state ---------- */
-const S={view:'overview',util:'all',sel:{},pt:{}};
+const S={view:'overview',util:'all',sel:{},pt:{},per:'l12'};
+const PERS=[['l12','Last 12 months'],['2025','2025'],['2024','2024'],['2023','2023'],['2022','2022']];
+const perWin=()=>S.per==='l12'?[D.winStart,D.updated]:[S.per+'-01-01',S.per+'-12-31'];
+const inPer=p=>{const w=perWin();return p>=w[0]&&p<=w[1]};
 const sumK=(ks,f)=>ITEMS.filter(i=>ks.includes(i.k)&&f(i)).reduce((a,i)=>a+i.c,0);
 
 /* ---------- ledger lines ---------- */
@@ -274,19 +277,18 @@ function covLine(name,rows,endLabel,end){
 }
 function vOverview(){
  const ks=KEYS[S.util],T={};
- ['e','w','s','g'].forEach(k=>T[k]=sumK([k],i=>inWin(i.paid)));
+ ['e','w','s','g'].forEach(k=>T[k]=sumK([k],i=>inPer(i.paid)));
  const tot=ks.reduce((a,k)=>a+T[k],0),all=T.e+T.w+T.s+T.g;
- const lw=LS.filter(s=>inWin(s.paid)&&s.kind==='bill'),gw=GS.filter(g=>inWin(g.paid)&&g.kind==='bill');
- const lend=lw.reduce((m,s)=>s.end>m?s.end:m,''),gend=gw.reduce((m,g)=>g.end>m?g.end:m,'');
- const name=S.util==='all'?'All utilities':UTILS.find(u=>u[0]===S.util)[1];
- let h='<section class="card"><p class="muted small" style="margin:0 0 2px">Paid in the last 12 months, '+esc(name)+'</p><div class="big">'+usd(tot)+'</div><p class="small muted" style="margin:4px 0 0">Payments dated '+fd(D.winStart,true)+' to '+fd(D.updated,true)+'.</p>'+
-  '<div class="metrics"><div class="metric"><b>'+usd(Math.round(tot/12))+'</b><span>Average per month (total / 12)</span></div></div>';
- h+='<div style="margin-top:10px">'+(S.util==='all'||S.util==='e'||S.util==='ws'?covLine('LADWP (electricity, water, sewer)',lw,'',lend):'')+(S.util==='all'||S.util==='g'?covLine('SoCalGas',gw,'',gend):'')+'</div>';
- h+='<p class="hint">LADWP data ends with the bill dated '+fd(ladBills[ladBills.length-1].end,true)+'. Gas data ends with the bill for service through '+fd(gasBills[gasBills.length-1].end,true)+'.</p></section>';
- const order=['e','w','s','g'].sort((a,b)=>T[b]-T[a]);
- h+='<section class="card"><h2>Split by utility</h2><div class="split" role="img" aria-label="Share of last 12 months paid">'+order.map(k=>'<i style="width:'+T[k]/all*100+'%;background:'+COL[k]+'"></i>').join('')+'</div>';
- order.forEach(k=>h+='<div class="rank'+(ks.includes(k)?'':' off')+'"><span>'+sw(k)+NAME[k]+'</span><span class="v">'+usd(T[k])+'</span><span class="p">'+Math.round(T[k]/all*100)+'%</span></div>');
- h+='<p class="hint">Share of all four utilities, last 12 months. Total '+usd(all)+'.</p></section>';
+ const lw=LS.filter(s=>inPer(s.paid)&&s.kind==='bill').length,gw=GS.filter(g=>inPer(g.paid)&&g.kind==='bill').length;
+ const w=perWin(),name=S.util==='all'?'all utilities':UTILS.find(u=>u[0]===S.util)[1].toLowerCase();
+ const r10=v=>usd0(Math.round(v/12/1000)*1000);
+ const sel='<label class="small muted" for="per">Period</label> <select id="per" data-act="per" style="min-height:40px;font:inherit;border:1px solid var(--border);border-radius:10px;padding:4px 8px;background:#fff;color:var(--ink)">'+PERS.map(o=>'<option value="'+o[0]+'"'+(S.per===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+ let h='<section class="card"><p class="muted small" style="margin:0 0 2px">Average per month, '+esc(name)+'</p><div class="big">about '+r10(tot)+'</div>'+
+  '<p class="small muted" style="margin:4px 0 10px">'+fd(w[0],true)+' to '+fd(S.per==='l12'?D.updated:w[1],true)+' &middot; '+(ks.some(k=>k!=='g')?lw+' LADWP bills':'')+(ks.some(k=>k!=='g')&&ks.includes('g')?', ':'')+(ks.includes('g')?gw+' gas bills':'')+'</p>'+sel;
+ const order=['e','w','s','g'].filter(k=>ks.includes(k)).sort((a,b)=>T[b]-T[a]);
+ if(order.length>1)h+='<div class="split" role="img" aria-label="Share by utility" style="margin-top:14px">'+order.map(k=>'<i style="width:'+T[k]/tot*100+'%;background:'+COL[k]+'"></i>').join('')+'</div>';
+ order.forEach(k=>h+='<div class="rank"><span>'+sw(k)+NAME[k]+'</span><span class="v">'+r10(T[k])+'/mo</span><span class="p">'+Math.round(T[k]/tot*100)+'%</span></div>');
+ h+='<p class="hint">Amounts paid in the period, divided by 12, rounded to $10. LADWP bills every 2 months, so single months swing.</p></section>';
  const id='ov';if(S.sel[id]==null)S.sel[id]=-1;
  const ents=entriesFor(S.util);if(S.sel[id]<0||S.sel[id]>=ents.length)S.sel[id]=ents.length-1;
  CH[id]=w=>barsSvg(id,ents,w,{aria:'Bar chart of amounts paid',vals:false});
@@ -408,6 +410,7 @@ document.addEventListener('click',ev=>{
  if(g){S.sel[g.closest('.chart').dataset.chart]=+g.dataset.i;render(true)}
 });
 document.addEventListener('keydown',ev=>{if((ev.key==='Enter'||ev.key===' ')&&ev.target.matches&&ev.target.matches('[data-i]')){ev.preventDefault();ev.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+document.addEventListener('change',ev=>{if(ev.target.id==='per'){S.per=ev.target.value;render()}});
 let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(drawCharts,80)});
 render(false);
 </script>
