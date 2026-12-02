@@ -35,6 +35,9 @@ nav.main button[aria-current=page]{color:var(--navy);font-weight:700;border-top-
 .metric b{display:block;font-size:20px;color:var(--navy);line-height:1.2}
 .metric span{font-size:13px;color:var(--muted)}
 .chip{display:inline-block;font-size:12px;line-height:1;padding:4px 7px;border-radius:999px;border:1px solid var(--border);background:#fff;color:var(--muted);white-space:nowrap;vertical-align:middle}
+.mhd{display:flex;justify-content:space-between;align-items:baseline;padding:14px 0 6px;border-bottom:2px solid var(--border);font-size:16px}
+.chg{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.35}
+.chg b{color:var(--ink)}
 .chip.gap{background:var(--amber-soft);border-color:#E6D3A8;color:#6B4E15}
 .chart{width:100%;min-height:120px}
 .chart svg{display:block;max-width:100%}
@@ -268,7 +271,7 @@ const LINES={};
 function seg(act,opts,cur){return '<div class="seg" role="group">'+opts.map(o=>'<button type="button" data-act="'+act+'" data-val="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+esc(o[1])+'</button>').join('')+'</div>'}
 function header(){
  return '<header class="hdr"><h1>HOA utilities</h1><div class="sub">'+rangeTxt+' &middot; Updated Dec 2, 2026</div></header>'+seg('util',UTILS,S.util)+
-  '<nav class="main" aria-label="Sections">'+[['overview','Overview'],['years','Years'],['usage','Usage'],['bills','Bills']].map(o=>'<button type="button" data-act="view" data-val="'+o[0]+'"'+(S.view===o[0]?' aria-current="page"':'')+'>'+o[1]+'</button>').join('')+'</nav><div style="height:12px"></div>';
+  '<nav class="main" aria-label="Sections">'+[['overview','Overview'],['years','Years'],['usage','Usage'],['bills','Months']].map(o=>'<button type="button" data-act="view" data-val="'+o[0]+'"'+(S.view===o[0]?' aria-current="page"':'')+'>'+o[1]+'</button>').join('')+'</nav><div style="height:12px"></div>';
 }
 function legend(ks,extra){return '<div class="legend">'+ks.map(k=>'<span>'+sw(k)+NAME[k]+'</span>').join('')+(extra||'')+'</div>'}
 function covLine(name,rows,endLabel,end){
@@ -358,22 +361,41 @@ function ledgerRows(){
  if(u==='g'||u==='all')GS.forEach(g=>rows.push({paid:g.paid,g:g}));
  return rows.sort((a,b)=>a.paid<b.paid?1:a.paid>b.paid?-1:0);
 }
+const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const PREV=new Map();
+ladBills.forEach((x,i)=>{if(i)PREV.set(x,ladBills[i-1])});gasBills.forEach((x,i)=>{if(i)PREV.set(x,gasBills[i-1])});
+function changeNotes(b,k){
+ const p=PREV.get(b);if(!p)return '';
+ const U={e:['kWh',x=>x.kwh,x=>x.ps.e,'Electricity',3],w:['HCF',x=>x.hcf,x=>x.ps.w,'Water',2],s:['HCF',x=>x.hcf,x=>x.ps.s,'Sewer',2],g:['therm',x=>x.therms,x=>x.amt,'Gas',2]}[k];
+ const [unit,use,cost,nm,dg]=U,u1=use(b),u0=use(p);if(!u1||!u0)return '';
+ const pr1=cost(b)/100/u1,pr0=cost(p)/100/u0,dpr=(pr1-pr0)/pr0*100;
+ const d1=u1/b.days,d0=u0/p.days,dus=(d1-d0)/d0*100;
+ const f=(v,d)=>'$'+v.toFixed(d),sg=v=>(v>0?'+':'')+Math.round(v)+'%';
+ let o='';
+ if(Math.abs(dpr)>=5)o+='<div class="chg">'+nm+' price '+f(pr0,dg)+' &rarr; '+f(pr1,dg)+' per '+unit+' <b>'+sg(dpr)+'</b></div>';
+ if(k!=='s'&&Math.abs(dus)>=10)o+='<div class="chg">'+(k==='w'?'Water':nm)+' use '+n1.format(d0)+' &rarr; '+n1.format(d1)+' '+unit+(unit==='therm'?'s':'')+' a day <b>'+sg(dus)+'</b></div>';
+ return o;
+}
 function vBills(){
- const rows=ledgerRows(),u=S.util,ks=KEYS[u];
- let tot=0,h='<section class="card"><h2>All bills, newest first</h2><p class="small muted">Tap a row for details. Missing bills are shown in place.</p>';
- rows.forEach(r=>{
-  let title,amt,body,chip='';
-  if(r.s){const s=r.s,sc=u==='all'?'all':u,k2=u==='all'?['e','w','s']:ks;amt=sumPs(s,k2);tot+=amt;body=stmtLines(s,sc);
-   title=(u==='all'?'LADWP: ':'')+(s.kind==='bill'?srange(s.start,s.end):'Paid '+fd(s.paid,true));
-   if(s.kind==='nobill')chip=' <span class="chip gap">Paid, no bill on file</span>'}
-  else{const g=r.g;amt=g.amt;if(g.kind!=='unconf')tot+=amt;body=gasLines(g);
-   title=(u==='all'?'Gas: ':'')+(g.kind==='bill'?srange(g.start,g.end):'Paid '+fd(g.paid,true));
-   if(g.kind==='nobill')chip=' <span class="chip gap">Paid, no bill on file</span>';
-   if(g.kind==='unconf')chip=' <span class="chip gap">Paid, not confirmed as gas</span>'}
-  const sub=(r.s&&r.s.kind==='nobill')||(r.g&&r.g.kind!=='bill')?'':'Paid '+fd(r.paid,true);
-  h+='<details class="row"><summary><span class="t"><b>'+esc(title)+'</b>'+(sub?'<span class="small muted">'+sub+'</span>':'')+chip+'</span><span class="a">'+usd(amt)+'</span></summary><div class="body">'+body+'</div></details>';
+ const rows=ledgerRows(),u=S.util,ks=KEYS[u],G=new Map();
+ rows.forEach(r=>{const m=r.paid.slice(0,7);if(!G.has(m))G.set(m,[]);G.get(m).push(r)});
+ let h='<section class="card"><h2>By month</h2><p class="small muted">Grouped by the month the bill was paid. Tap a bill for details. Changes are compared with the previous bill of the same utility.</p>';
+ G.forEach((rs,m)=>{
+  let mt=0,body='';
+  rs.forEach(r=>{
+   let title,amt,det,chip='',notes='';
+   if(r.s){const st=r.s,sc=u==='all'?'all':u,k2=u==='all'?['e','w','s']:ks;amt=sumPs(st,k2);mt+=amt;det=stmtLines(st,sc);
+    title=(u==='all'?'LADWP':u==='e'?'Electricity':'Water and sewer')+(st.kind==='bill'?' &middot; '+esc(srange(st.start,st.end)):'');
+    if(st.kind==='nobill')chip=' <span class="chip gap">No bill on file</span>';else k2.forEach(k=>notes+=changeNotes(st,k))}
+   else{const g=r.g;amt=g.amt;if(g.kind!=='unconf')mt+=amt;det=gasLines(g);
+    title='Gas'+(g.kind==='bill'?' &middot; '+esc(srange(g.start,g.end)):'');
+    if(g.kind==='nobill')chip=' <span class="chip gap">No bill on file</span>';
+    else if(g.kind==='unconf')chip=' <span class="chip gap">Not confirmed as gas</span>';else notes=changeNotes(g,'g')}
+   body+='<details class="row"><summary><span class="t"><b>'+title+'</b>'+chip+notes+'</span><span class="a">'+usd(amt)+'</span></summary><div class="body">'+det+'</div></details>';
+  });
+  h+='<div class="mhd"><b>'+MONTHS[+m.slice(5)-1]+' '+m.slice(0,4)+'</b><b>'+usd(mt)+'</b></div>'+body;
  });
- h+='<div class="line" style="border-top:2px solid var(--border)"><div><b>Total of '+rows.length+' rows</b><br><span class="small muted">'+(u==='g'||u==='all'?'Excludes the payment not confirmed as gas. ':'')+'Range '+fd(rows[rows.length-1].paid,true)+' to '+fd(rows[0].paid,true)+'.</span></div><div class="r"><b>'+usd(tot)+'</b></div></div></section>';
+ h+='<p class="hint">Price per unit = charges divided by usage, so fixed fees are included. Use is per day because bills cover different numbers of days. Changes under 5% (price) or 10% (use) are not shown.</p></section>';
  return h+hints();
 }
 
