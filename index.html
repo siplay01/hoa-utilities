@@ -36,7 +36,7 @@ nav.main button[aria-current=page]{color:var(--navy);font-weight:700;border-top-
 .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px;min-width:0}
 .grid2{display:grid;gap:0 12px;grid-template-columns:minmax(0,1fr)}
 .uname{font-size:15px;font-weight:700;color:var(--navy)}
-.big{font-size:54px;line-height:1.05;font-weight:700;color:var(--navy);letter-spacing:-.5px}
+.big{font-size:42px;line-height:1.05;font-weight:700;color:var(--navy);letter-spacing:-.5px}
 .metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .metric{border:1px solid var(--border);border-radius:10px;padding:8px 10px;min-width:0}
 .metric b{display:block;font-size:20px;color:var(--navy);line-height:1.2}
@@ -92,7 +92,7 @@ ul.plain li{margin-bottom:3px}
  .wrap{padding:20px 24px 48px}
  h1{font-size:24px}
  .seg{width:auto;min-width:520px}
- .big{font-size:62px}
+ .big{font-size:46px}
  .metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(min-width:900px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
@@ -107,11 +107,14 @@ ul.plain li{margin-bottom:3px}
 details.info{margin-top:4px}details.info summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;color:#315E93;font-size:.9rem;font-weight:600}
 details.info summary::-webkit-details-marker{display:none}.ic{width:20px;height:20px;border-radius:50%;border:1.5px solid #315E93;display:grid;place-items:center;font:italic 700 12px Georgia,serif}details.info[open] .ic{background:#315E93;color:#fff}details.info p{margin:8px 0}
 .ovt td,.bd td{vertical-align:top}.ovt td:last-child{text-align:right}
-.incl{list-style:none;margin:8px 0 0;padding:0}.incl li{display:flex;gap:8px;align-items:baseline;font-size:.88rem;padding:3px 0}.incl .dot{flex:0 0 9px;height:9px;border-radius:2px;margin-top:4px}.miss{color:#A3402F;font-weight:600}
-.bigchg{display:flex;align-items:center;gap:8px;font-size:1.5rem;font-weight:800;margin:6px 0 2px}.bigchg span{font-size:.9rem;font-weight:500;color:var(--muted)}
-.ovc{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"name" "list" "num" "info" "tab"}
+.incl{list-style:none;margin:8px 0 0;padding:0}.incl li{display:flex;gap:8px;align-items:baseline;font-size:.8rem;color:var(--muted);padding:2px 0}.incl .dot{flex:0 0 9px;height:9px;border-radius:2px;margin-top:4px}.miss{color:#A3402F;font-weight:600}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:600;margin:2px 4px 2px 0;white-space:nowrap}.tag.tar{background:#FFF1C2;color:#6B4E00}.tag.up{background:#FBE3DF;color:#A3402F}.tag.dn{background:#DDF1E4;color:#2E7D4F}.tag.len{background:#E8ECEF;color:#4A5560}
+.why th,.why td{overflow-wrap:normal}@media(max-width:560px){.why th:nth-child(2),.why td:nth-child(2),.why td .small{display:none}.why th,.why td{padding-left:4px;padding-right:4px}}
+td.tar{color:#6B4E00;background:#FFF8E1}td.up{color:#A3402F}td.dn{color:#2E7D4F}td.len{color:#4A5560}
+.bigchg{display:flex;align-items:center;gap:8px;font-size:1.2rem;font-weight:800;margin:6px 0 2px}.bigchg span{font-size:.9rem;font-weight:500;color:var(--muted)}
+.ovc{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"name" "num" "list" "info" "tab"}
 .ovc .o-name{grid-area:name}.ovc .o-list{grid-area:list}.ovc .o-num{grid-area:num}.ovc .o-info{grid-area:info}.ovc .o-tab{grid-area:tab}
-@media(min-width:768px){.ovc.two{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto auto auto 1fr;column-gap:40px;grid-template-areas:"name tab" "list tab" "num tab" "info tab";align-items:start}
+@media(min-width:768px){.ovc.two{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto auto auto 1fr;column-gap:40px;grid-template-areas:"name tab" "num tab" "list tab" "info tab";align-items:start}
 .ovc.two .o-tab{padding-top:2px}.ovc .o-tab .ovt{margin-top:0}.ovc .o-tab h3{margin-top:0}}
 .avgline2{font-size:1rem;padding:6px 0 8px;border-bottom:1px solid var(--border)}
 </style>
@@ -335,16 +338,38 @@ function covLine(name,rows,endLabel,end){
  return '<div class="line"><div><b>'+name+'</b><br><span class="small muted">'+rows.length+' bills paid '+fd(ps[0],true)+' to '+fd(ps[ps.length-1],true)+'. Service through '+fd(end,true)+'.</span></div></div>';
 }
 
+const WT=[];for(let y=2020;y<=2027;y++)WT.push(y+'-01-01',y+'-07-01'); // LADWP water rate factors reset Jan 1 and Jul 1 (printed on the bills)
+function billCause(p,b,ks){ // split the change vs the previous bill into tariff, use, bill length (cents)
+ const cross=ds=>ds.some(d=>dn(d)>dn(p.end)&&dn(d)<=dn(b.end)),srate=x=>{let t=0;for(let d=dn(x.start);d<dn(x.end);d++){let r=SEWER_STEPS[0][1];SEWER_STEPS.forEach(st=>{if(d>=dn(st[0]))r=st[2]});t+=r}return t/(dn(x.end)-dn(x.start))},Q={e:x=>x.kwh,w:x=>x.hcf,s:x=>x.hcf};
+ let tar=0,len=0,use=0,tot=0;
+ ks.forEach(k=>{const p0=p.ps[k],p1=b.ps[k],P0=p0/Q[k](p),P1=p1/Q[k](b);let r=1;
+  if(k==='e'&&E_T1[b.start]&&E_T1[p.start])r=E_T1[b.start]/E_T1[p.start];
+  if(k==='w'&&cross(WT))r=P1/P0;
+  if(k==='s')r=srate(b)/srate(p);
+  if(Math.abs(r-1)<.005)r=1;
+  const t=p0*(r-1),l=p0*r*(b.days/p.days-1);tar+=t;len+=l;use+=p1-p0-t-l;tot+=p1-p0});
+ return {tar:tar,len:len,use:use,d:tot};
+}
+function causeTags(c,p,b){
+ const sg=v=>(v>=0?'+':'&minus;')+usd0(Math.abs(v)),dd=b.days-p.days;let o='';
+ if(Math.abs(c.tar)>=100)o+='<span class="tag tar">Tariff change '+sg(c.tar)+'</span>';
+ if(Math.abs(c.use)>=100)o+='<span class="tag '+(c.use>0?'up':'dn')+'">'+(c.use>0?'More use ':'Less use ')+sg(c.use)+'</span>';
+ if(dd&&Math.abs(c.len)>=100)o+='<span class="tag len">'+(dd>0?'Longer bill, '+dd+' more days ':'Shorter bill, '+(-dd)+' fewer days ')+sg(c.len)+'</span>';
+ return o;
+}
 function whyBlock(){
  const u=S.util;if(u==='g')return '';
- const ks=u==='e'?['e']:u==='ws'?['w','s']:['e','w','s'],P={e:b=>b.ps.e/b.kwh,w:b=>b.ps.w/b.hcf,s:b=>b.ps.s/b.hcf},Q={e:b=>b.kwh,w:b=>b.hcf,s:b=>b.hcf};
+ const ks=u==='e'?['e']:u==='ws'?['w','s']:['e','w','s'];
  const sl=(a,e)=>{const A=new Date(dn(a)*864e5),E=new Date((dn(e)-1)*864e5);return MSH[A.getUTCMonth()]+'&ndash;'+MSH[E.getUTCMonth()]+' &rsquo;'+String(E.getUTCFullYear()).slice(2)};
  const sg=v=>(v>=0?'+':'&minus;')+usd0(Math.abs(v)),rows=[];
- ladBills.forEach((b,i)=>{if(!i)return;const p=ladBills[i-1];let act=0,pa=0,re=0,ue=0;ks.forEach(k=>{act+=b.ps[k];pa+=p.ps[k];re+=(P[k](b)-P[k](p))*Q[k](b);ue+=(Q[k](b)-Q[k](p))*P[k](p)});rows.push({b:b,act:act,d:act-pa,re:re,ue:ue})});
- const last=rows[rows.length-1],tr=rows.slice(-12).reverse().map(r=>'<tr><td>'+sl(r.b.start,r.b.end)+'</td><td>'+usd0(r.act)+'</td><td>'+sg(r.d)+'</td><td>'+sg(r.re)+'</td><td>'+sg(r.ue)+'</td></tr>').join('');
- return '<section class="card"><h2>Why the bill changed</h2><p>The last bill was <b>'+usd0(last.act)+'</b>, '+sg(last.d)+' vs the bill before. Of that, <b>'+sg(last.re)+'</b> came from rates and <b>'+sg(last.ue)+'</b> from use.</p>'+
-  '<table class="tb why"><tr><th>Bill</th><th>Billed</th><th>vs bill before</th><th>From rates</th><th>From use</th></tr>'+tr+'</table>'+
-  '<p class="small muted" style="margin-top:8px">Each bill vs the one before it. "From rates" = change in price per unit times this bill&rsquo;s use. "From use" = change in use at the old price. Rate increases are marked on the chart below.</p></section>';
+ ladBills.forEach((b,i)=>{if(!i)return;const p=ladBills[i-1];rows.push({b:b,p:p,act:ks.reduce((a,k)=>a+b.ps[k],0),c:billCause(p,b,ks)})});
+ const last=rows[rows.length-1],cl=v=>Math.abs(v)<100?'':v>0?'up':'dn';
+ const tr=rows.slice(-12).reverse().map(r=>{const dd=r.b.days-r.p.days,un=UNEVEN.includes(r.b.start)&&ks.includes('e');return '<tr><td>'+sl(r.b.start,r.b.end)+(un?' <span style="color:'+PINK+'">*</span>':'')+'</td><td>'+usd0(r.act)+'</td><td><b>'+sg(r.c.d)+'</b></td><td class="tar">'+sg(r.c.tar)+'</td><td class="'+cl(r.c.use)+'">'+sg(r.c.use)+'</td><td class="len">'+sg(r.c.len)+(dd?' <span class="small">('+(dd>0?'+':'&minus;')+Math.abs(dd)+'d)</span>':'')+'</td></tr>'}).join('');
+ return '<section class="card"><h2>Why the '+(u==='all'?'LADWP ':'')+'bill changed</h2><p>Last full 2-month bill <b>'+usd0(last.act)+'</b>, vs the bill before it: <b>'+sg(last.c.d)+'</b></p><div>'+causeTags(last.c,last.p,last.b)+'</div>'+
+  '<table class="tb why"><tr><th>Bill</th><th>Total</th><th>vs bill before</th><th>Tariff change</th><th>Use</th><th>Bill length</th></tr>'+tr+'</table>'+
+  '<ul class="plain small muted" style="margin-top:10px"><li><span class="tag tar">Tariff change</span>LADWP changed the price. Electricity Tier 1 and sewer rates as printed on the bills; water rates reset Jan 1 and Jul 1.</li>'+
+  '<li><span class="tag up">More use</span><span class="tag dn">Less use</span>more or less use per day, including use that went into a higher, more expensive tier.</li>'+
+  '<li><span class="tag len">Bill length</span>the bill covered more or fewer days than the one before.</li><li>How: tariff = the bill before, priced at the new rates. Bill length = that, scaled to the new number of days. Use = what is left, so fixed fees and taxes count there too.</li>'+(ks.includes('e')?'<li><span style="color:'+PINK+'">*</span> Uneven meter read (Jun to Oct 2025).</li>':'')+'</ul></section>';
 }
 function vOverview(){
  const ks=KEYS[S.util],T={};
@@ -358,16 +383,17 @@ function vOverview(){
  const hasL=ks.some(k=>k!=='g'),hasG=ks.includes('g'),lfull=ks.filter(k=>k!=='g').reduce((a,k)=>a+lb.ps[k],0);
  const sel='<label class="small muted" for="per">Average over</label> <select id="per" data-act="per" style="min-height:40px;font:inherit;border:1px solid var(--border);border-radius:10px;padding:4px 8px;background:#fff;color:var(--ink)">'+PERS.map(o=>'<option value="'+o[0]+'"'+(S.per===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
  const upd=dn(D.updated),cycL=61,cycG=31,nxt=(b,c)=>dn(b.end)+c;
- const st=(k)=>{const b=k==='g'?gb:lb,due=nxt(b,k==='g'?cycG:cycL),late=upd>due+3;return {per:sl(b.start,b.end),miss:late,due:due}};
- const lineU=(name,k,col)=>{const x=st(k);return '<li><span class="dot" style="background:'+col+'"></span><span><b>'+name+'</b> <span class="muted">'+x.per+'</span>'+(x.miss?' <span class="miss">next bill not on file yet</span>':'')+'</span></li>'};
+ const st=(k)=>{const b=k==='g'?gb:lb,due=nxt(b,k==='g'?cycG:cycL),late=upd>due;return {per:sl(b.start,b.end),miss:late,due:due}};
+ const lineU=(name,k)=>{const x=st(k);return '<li><span><b>'+name+'</b>: '+x.per+(x.miss?' <span class="miss">next bill not on file yet</span>':'')+'</span></li>'};
  const big=pct>=0,ac=big?'#A3402F':'#2E7D4F';
  let h='<section class="card ovc'+(ks.length>1?' two':'')+'"><div class="uname o-name">'+esc(UTILS.find(u=>u[0]===S.util)[1])+'</div>'+
-  '<ul class="incl o-list">'+(ks.includes('e')?lineU('Electricity','e',COL.e):'')+(ks.includes('w')?lineU('Water','w',COL.w):'')+(ks.includes('s')?lineU('Sewer','s',COL.s):'')+(ks.includes('g')?lineU('Gas','g',COL.g):'')+'</ul>'+
+  
   '<div class="o-num"><p class="muted small" style="margin:10px 0 2px">Last bill, per month</p><div class="big">'+usd0(last)+'</div>'+
   '<div class="bigchg" style="color:'+ac+'"><svg width="18" height="18" viewBox="0 0 10 10" aria-hidden="true"><path d="'+(big?'M5 1 L9 8 L1 8 Z':'M5 9 L9 2 L1 2 Z')+'" fill="'+ac+'"/></svg>'+(big?'Up ':'Down ')+Math.abs(Math.round(pct))+'% <span>vs average</span></div>'+
   '<div class="avgline2">Average per month, '+(S.per==='l12'?'last 12 months':S.per)+': <b>'+usd0(avg)+'</b></div></div>'+
+  '<ul class="incl o-list">'+(hasL?lineU(['e','w','s'].filter(k=>ks.includes(k)).map((k,i)=>i?NAME[k].toLowerCase():NAME[k]).join(', '),ks.find(k=>k!=='g')):'')+(hasG?lineU('Gas','g'):'')+'</ul>'+
   '<details class="info o-info"><summary><span class="ic" aria-hidden="true">i</span>How these numbers work</summary><div class="small muted">'+
-   (hasL?'<p>Full LADWP bill: <b>'+usd(lfull)+'</b> for '+lb.days+' days ('+sl(lb.start,lb.end)+'). LADWP bills every 2 months, so it is shown divided by 2.</p>':'')+
+   (hasL?'<p>Full LADWP bill: <b>'+usd(lfull)+'</b> for '+lb.days+' days. LADWP bills every 2 months, so it is shown divided by 2.</p>':'')+
    (hasG?'<p>Gas bills every month: <b>'+usd(gb.amt)+'</b> for '+gb.days+' days.</p>':'')+
    '<p>Average = everything paid in the period divided by 12. The arrow compares the last bill with that average.</p>'+sel+'</div></details>';
  if(ks.length>1){h+='<div class="o-tab"><table class="tb ovt"><tr><th></th><th>Last bill /mo</th><th>Average /mo</th><th></th></tr>';
@@ -377,15 +403,16 @@ function vOverview(){
  const cyc=(arr)=>{const r=arr.slice(-6);return Math.round(r.reduce((a,b)=>a+b.days,0)/r.length)};
  const nextEnd=(b,n)=>{const d=new Date((dn(b.end)+n)*864e5);return MSH[d.getUTCMonth()]+' '+d.getUTCDate()+', '+d.getUTCFullYear()};
  const plist=arr=>'<ul class="plain small">'+arr.slice(-6).reverse().map(b=>'<li>'+sl(b.start,b.end)+' ('+b.days+' days)</li>').join('')+'</ul>';
- h+='<section class="card"><h2>Billing dates</h2><table class="tb bd"><tr><th></th><th>Last period</th><th>Next bill expected</th></tr>'+
-  (hasL?'<tr><td><b>LADWP</b><br><span class="small muted">electricity, water, sewer; every 2 months</span></td><td>'+sl(lb.start,lb.end)+'</td><td>about '+nextEnd(lb,cyc(ladBills))+'</td></tr>':'')+
-  (hasG?'<tr><td><b>SoCalGas</b><br><span class="small muted">every month</span></td><td>'+sl(gb.start,gb.end)+'</td><td>about '+nextEnd(gb,cyc(gasBills))+'</td></tr>':'')+'</table>'+
+ const nx=(b,c)=>{const due=dn(b.end)+c;return nextEnd(b,c)};
+ h+='<section class="card"><h2>Billing dates</h2>'+
+  (hasL?'<p><b>LADWP</b> (electricity, water, sewer, every 2 months): next bill expected <b>'+nx(lb,cyc(ladBills))+'</b></p>':'')+
+  (hasG?'<p><b>SoCalGas</b> (every month): next bill expected <b>'+nx(gb,cyc(gasBills))+'</b></p>':'')+
   '<details class="row"><summary><span class="t"><b>Recent billing periods</b></span></summary><div class="body">'+(hasL?'<p class="small"><b>LADWP</b></p>'+plist(ladBills):'')+(hasG?'<p class="small"><b>SoCalGas</b></p>'+plist(gasBills):'')+'</div></details>'+
   '<p class="hint">Next dates are estimates from the usual cycle length ('+(hasL?cyc(ladBills)+' days for LADWP':'')+(hasL&&hasG?', ':'')+(hasG?cyc(gasBills)+' days for gas':'')+').</p></section>';
  const tr=trendChart();LINES[tr.id]=tr;
  h+=whyBlock();
  h+='<section class="card"><h2>Monthly cost trend</h2>'+seg('tr',TR,S.tr)+'<p class="small muted" style="margin:8px 0 0">Tap the chart to read a month.</p>'+lineBlock(tr.id,tr).replace('<h3>'+esc(tr.title)+'</h3>','')+
-  (TRC.length?'<details class="row" open><summary><span class="t"><b>Rate increases on the chart ('+TRC.length+')</b><span class="small muted">Sewer and electricity: rates printed on the bills. Water: price per HCF on the bill. Steps of 3% or more.</span></span></summary><div class="body"><ul class="rcl">'+TRC.map(r=>'<li><span class="rn" style="background:'+COL[r.k]+'">'+r.n+'</span><span><b>'+NAME[r.k]+'</b> '+esc(r.when)+': '+(r.k==='e'?(r.from*100).toFixed(1)+'&cent; &rarr; '+(r.to*100).toFixed(1)+'&cent;':'$'+r.from.toFixed(2)+' &rarr; $'+r.to.toFixed(2))+' per '+r.u+' <b>+'+Math.round((r.to/r.from-1)*100)+'%</b></span></li>').join('')+'</ul></div></details>':'')+
+  (TRC.length?'<details class="row" open><summary><span class="t"><b>Tariff increases on the chart ('+TRC.length+')</b><span class="small muted">Sewer and electricity: rates printed on the bills. Water: rates reset on Jan 1 and Jul 1; shown as the average price per HCF on the bill before and the bill after. Steps of 3% or more. Tap a line above to see one utility.</span></span></summary><div class="body"><ul class="rcl">'+TRC.map(r=>'<li><span class="rn" style="background:'+COL[r.k]+'">'+r.n+'</span><span><span class="tag tar">Tariff change</span><b>'+NAME[r.k]+'</b> '+esc(r.when)+': '+(r.k==='e'?(r.from*100).toFixed(1)+'&cent; &rarr; '+(r.to*100).toFixed(1)+'&cent;':'$'+r.from.toFixed(2)+' &rarr; $'+r.to.toFixed(2))+' per '+r.u+' <b>+'+Math.round((r.to/r.from-1)*100)+'%</b></span></li>').join('')+'</ul></div></details>':'')+
   '<p class="hint">Each bill is spread over the days it covers, so a 2-month LADWP bill shows as two months. Gaps are months with no bill on file.</p></section>';
  return h;
 }
@@ -512,14 +539,15 @@ function rateChanges(ks){
  const out=[];
  if(ks.includes('s'))SEWER_STEPS.forEach(r=>out.push({k:'s',x:dn(r[0]),when:r[3],from:r[1],to:r[2],u:'HCF billed',dg:2}));
  if(ks.includes('e')){const st=Object.keys(E_T1);st.forEach((d,i)=>{if(!i)return;const a=E_T1[st[i-1]],c=E_T1[d];if(c>=a*1.03){const b=ladBills.find(x=>x.start===d);out.push({k:'e',x:dn(d),when:srange(b.start,b.end)+' bill, Tier 1',from:a,to:c,u:'kWh',dg:3})}})}
- if(ks.includes('w'))ladBills.forEach((b,i)=>{if(!i)return;const p=ladBills[i-1],a=p.ps.w/100/p.hcf,c=b.ps.w/100/b.hcf;if(c>=a*1.03)out.push({k:'w',x:dn(b.start),when:srange(b.start,b.end)+' bill',from:a,to:c,u:'HCF',dg:2})});
+ if(ks.includes('w'))WT.forEach(d=>{const D=dn(d),bf=ladBills.filter(b=>dn(b.end)<=D).pop(),af=ladBills.find(b=>dn(b.start)>=D);if(!bf||!af)return;const a=bf.ps.w/100/bf.hcf,c=af.ps.w/100/af.hcf;if(c>=a*1.03)out.push({k:'w',x:D,when:'rates from '+fd(d,true)+', average price',from:a,to:c,u:'HCF',dg:2})});
  return out.sort((a,b)=>a.x-b.x);
 }
 function trendChart(){
  const ks=KEYS[S.util],rows=MCOST.filter(r=>(S.tr==='all'||r.m.startsWith(S.tr))&&ks.some(k=>r[k]!=null));
  const series=ks.map(k=>({name:NAME[k],col:COL[k],y:rows.map(r=>r[k]==null?null:r[k]/100)}));
  if(ks.length>1)series.unshift({name:'All together',col:'#123347',y:rows.map(r=>ks.every(k=>r[k]!=null)?ks.reduce((a,k)=>a+r[k],0)/100:null)});
- const rcs=rateChanges(ks).filter(r=>S.tr==='all'||new Date(r.x*864e5).getUTCFullYear()===+S.tr);rcs.forEach((r,i)=>r.n=i+1);TRC=rcs;
+ const sel=S.only['tr'+S.util+S.tr],selK=ks.length>1?(sel>0?ks[sel-1]:null):null;
+ const rcs=rateChanges(ks).filter(r=>(S.tr==='all'||new Date(r.x*864e5).getUTCFullYear()===+S.tr)&&(!selK||r.k===selK));rcs.forEach((r,i)=>r.n=i+1);TRC=rcs;
  return {marks:rcs.map(r=>({x:r.x,n:r.n,col:COL[r.k]})),id:'tr'+S.util+S.tr,title:'Monthly cost',x:rows.map(r=>dn(r.m+'-15')),when:rows.map(r=>MONTHS[+r.m.slice(5)-1]+' '+r.m.slice(0,4)),brk:40,
   axis:v=>v>=1000?'$'+(+(v/1000).toFixed(1))+'k':'$'+(+v.toFixed(0)),fmt:v=>usd0(Math.round(v*100)),series:series};
 }
@@ -540,7 +568,7 @@ function vBills(){
     else if(g.kind==='unconf')chip=' <span class="chip gap">Not confirmed as gas</span>';else notes=changeNotes(g,'g')}
    body+='<details class="row"><summary><span class="t"><b>'+title+'</b>'+chip+notes+'</span><span class="a">'+usd(amt)+'</span></summary><div class="body">'+det+'</div></details>';
   });
-  h+='<div class="mhd"><b>'+MONTHS[+m.slice(5)-1]+' '+m.slice(0,4)+'</b><b>'+usd(mt)+'</b></div>'+body;
+  h+='<div class="mhd"><b>'+MONTHS[+m.slice(5)-1]+' '+m.slice(0,4)+'</b><b>'+(rs.length>1?usd(mt):'')+'</b></div>'+body;
  });
  h+='<p class="hint">Price per unit = charges divided by usage, so fixed fees are included. Use is per day because bills cover different numbers of days. Changes under 5% (price) or 10% (use) are not shown.</p></section>';
  return h;
