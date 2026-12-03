@@ -199,11 +199,12 @@ a.src{color:var(--link);text-decoration:underline;text-underline-offset:2px}
 svg [data-act]{cursor:pointer}
 table.tb td:not(:first-child){font-family:var(--mono);font-size:12.5px}
 
-.ucards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:26px 28px;margin:22px 0 8px}
+.ucards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 20px;margin:22px 0 8px}
 .ucard{border-top:2px solid var(--c);padding:12px 0 2px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
 .ucard:focus-visible{outline-offset:6px}.ucard:hover .big{color:var(--c)}
 .uc0{font-size:14px;color:var(--muted)}.uc0 b{color:var(--ink);font-weight:600}
-.uc1{display:flex;align-items:baseline;gap:12px;white-space:nowrap}.uc2{display:flex;align-items:baseline;gap:8px;white-space:nowrap}@media(max-width:400px){.ucards{grid-template-columns:1fr}}
+.uc1{display:flex;align-items:baseline;gap:12px;white-space:nowrap}.uc2{display:flex;align-items:baseline;gap:8px;white-space:nowrap}@media(max-width:999px){.ucards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.ucards{grid-template-columns:1fr}}
+.ucard .big{font-size:28px}.ucard .big2{font-size:18px;font-family:inherit;font-weight:500}.ucard .sm{font-size:12.5px;font-family:inherit}.ucard .uc0{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ucard .ib{flex:none}.ucard .uc2{gap:6px}
 .big{font-size:32px;font-weight:500;line-height:1.1;color:var(--head)}.big2{font-size:24px;font-weight:500;line-height:1.15;color:var(--head)}.sm{font-size:14px;color:var(--muted)}
 .arr{font-size:15px;font-weight:600;font-family:var(--mono)}.arr.up{color:var(--up)}.arr.dn{color:var(--dn)}
 .ib{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--axis);background:none;color:var(--muted);font:italic 600 13px Georgia,serif;display:inline-grid;place-items:center;padding:0;align-self:center;position:relative}
@@ -936,9 +937,9 @@ const CARD={};CARDS.forEach(c=>CARD[c.id]=c);
 const iBtn=(id,what)=>'<button type="button" class="ib" data-act="info1" data-val="'+id+'" aria-label="'+what+'">i</button>';
 function cardHtml(c){
  const rows=c.rows(),b=rows[rows.length-1],p=rows[rows.length-2],A=c.cost(b),Ap=c.cost(p),ch=pcc(A,Ap),use=c.use(b),pr=A/100/use;
- return '<div class="ucard" style="--c:'+COL[c.id]+'" role="link" tabindex="0" data-act="goto" data-val="'+c.go+'" aria-label="'+c.name+', open the page"><div class="uc0"><b>'+c.prov+' '+c.name+'</b> &middot; '+fd(b.start)+' to '+fd(b.end,true)+'</div>'+
+ return '<div class="ucard" style="--c:'+COL[c.id]+'" role="link" tabindex="0" data-act="goto" data-val="'+c.go+'" aria-label="'+c.name+', open the page"><div class="uc0"><b>'+c.prov+' '+c.name+'</b> &middot; '+fd(b.start)+'&ndash;'+fd(b.end)+'</div>'+
   '<div class="uc1"><span class="big mono">'+usd0(A)+'</span><span class="arr '+(ch>0?'up':'dn')+'"><span aria-hidden="true">'+(ch>0?'▲':'▼')+'</span> '+Math.abs(ch).toFixed(1)+'%</span>'+iBtn(c.id+':cost','How the cost changed')+'</div>'+
-  '<div class="uc2"><span class="big2 mono">'+ni.format(use)+' '+c.unit+'</span><span class="sm mono">&ndash; '+c.pu(pr)+'</span>'+iBtn(c.id+':price','How the price is calculated')+'</div></div>';
+  '<div class="uc2"><span class="big2 mono">'+ni.format(use)+' '+c.unit+'</span><span class="sm mono">&ndash; '+c.pu(pr).replace(' per ','/')+'</span>'+iBtn(c.id+':price','How the price is calculated')+'</div></div>';
 }
 function infoHtml(id){
  const k=id.split(':')[0],w=id.split(':')[1],c=CARD[k];if(!c)return '';
