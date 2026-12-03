@@ -101,6 +101,12 @@ ul.plain li{margin-bottom:3px}
 .yoy td.up{background:#DDF1E7;font-weight:600}.yoy td.dn{background:#EEF1F2}
 .why td{white-space:nowrap}.why th{white-space:normal}
 .rcl{list-style:none;padding:0;margin:0}.rcl li{display:flex;gap:8px;align-items:flex-start;padding:5px 0;font-size:.88rem;border-top:1px solid var(--border)}.rn{flex:0 0 20px;height:20px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}.pill{font-size:12.5px;padding:4px 9px;border-radius:999px;background:var(--blue-soft,#E8EFF7);color:#123347;font-weight:600}
+.avgline{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.95rem;padding:8px 0;border-top:1px solid var(--border)}
+.chg2{font-weight:700;white-space:nowrap;font-size:.92rem}
+details.info{margin-top:4px}details.info summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:40px;color:#315E93;font-size:.9rem;font-weight:600}
+details.info summary::-webkit-details-marker{display:none}.ic{width:20px;height:20px;border-radius:50%;border:1.5px solid #315E93;display:grid;place-items:center;font:italic 700 12px Georgia,serif}details.info[open] .ic{background:#315E93;color:#fff}details.info p{margin:8px 0}
+.ovt td,.bd td{vertical-align:top}.ovt td:last-child{text-align:right}
 </style>
 </head>
 <body>
@@ -338,23 +344,31 @@ function vOverview(){
  ['e','w','s','g'].forEach(k=>T[k]=sumK([k],i=>inPer(i.paid)));
  const tot=ks.reduce((a,k)=>a+T[k],0),all=T.e+T.w+T.s+T.g;
  const lw=LS.filter(s=>inPer(s.paid)&&s.kind==='bill').length,gw=GS.filter(g=>inPer(g.paid)&&g.kind==='bill').length;
- const w=perWin();
- const r10=v=>usd0(Math.round(v/12/1000)*1000);
- const sel='<label class="small muted" for="per">Period</label> <select id="per" data-act="per" style="min-height:40px;font:inherit;border:1px solid var(--border);border-radius:10px;padding:4px 8px;background:#fff;color:var(--ink)">'+PERS.map(o=>'<option value="'+o[0]+'"'+(S.per===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
- let h='<section class="card"><div class="uname">'+esc(UTILS.find(u=>u[0]===S.util)[1])+'</div><p class="muted small" style="margin:0 0 2px">Average per month</p><div class="big">'+r10(tot)+'</div>'+
-  '<p class="small muted" style="margin:4px 0 10px">'+fd(w[0],true)+' to '+fd(S.per==='l12'?D.updated:w[1],true)+' &middot; '+(ks.some(k=>k!=='g')?lw+' LADWP bills':'')+(ks.some(k=>k!=='g')&&ks.includes('g')?', ':'')+(ks.includes('g')?gw+' gas bills':'')+'</p>'+sel;
- const order=['e','w','s','g'].filter(k=>ks.includes(k)).sort((a,b)=>T[b]-T[a]);
- if(order.length>1)order.forEach((k,i)=>h+='<div class="rank"'+(i?'':' style="margin-top:12px"')+'><span>'+sw(k)+NAME[k]+'</span><span class="v">'+r10(T[k])+'/mo</span></div>');
- h+='<p class="hint">Paid in the period, divided by 12.</p></section>';
- const lb=ladBills[ladBills.length-1],gb=gasBills[gasBills.length-1],half=c=>usd(Math.round(c/2));
- h+='<section class="card"><h2>Last bills</h2>';
- if(ks.some(k=>k!=='g')){const k2=ks.filter(k=>k!=='g'),amt=k2.reduce((a,k)=>a+lb.ps[k],0);
-  h+='<div class="mhd" style="padding-top:4px"><span><b>LADWP</b> <span class="small muted">'+esc(srange(lb.start,lb.end))+'</span></span><b>'+usd(amt)+'</b></div>'+
-   '<div class="rank"><span>One month</span><span class="v">'+half(amt)+'</span></div>'+
-   (k2.length>1?k2.map(k=>'<div class="rank"><span>'+sw(k)+NAME[k]+'</span><span class="v">'+half(lb.ps[k])+'/mo</span></div>').join(''):'')+
-   '<p class="hint">LADWP bills every 2 months. The bill is split in two to show one month.</p>'}
- if(ks.includes('g'))h+='<div class="mhd"><span><b>Gas</b> <span class="small muted">'+esc(srange(gb.start,gb.end))+'</span></span><b>'+usd(gb.amt)+'</b></div>';
+ const w=perWin(),avgK=k=>T[k]/12,lb=ladBills[ladBills.length-1],gb=gasBills[gasBills.length-1];
+ const lastK=k=>k==='g'?gb.amt:lb.ps[k]/2,last=ks.reduce((a,k)=>a+lastK(k),0),avg=ks.reduce((a,k)=>a+avgK(k),0),pct=(last-avg)/avg*100;
+ const arrow=(v)=>{const up=v>=0,c=up?'#A3402F':'#2E7D4F';return '<span class="chg2" style="color:'+c+'"><svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="'+(up?'M5 1 L9 8 L1 8 Z':'M5 9 L9 2 L1 2 Z')+'" fill="'+c+'"/></svg> '+(up?'+':'&minus;')+Math.abs(Math.round(v))+'%</span>'};
+ const sl=(a,e)=>{const A=new Date(dn(a)*864e5),E=new Date(dn(e)*864e5);return MSH[A.getUTCMonth()]+' '+A.getUTCDate()+' &ndash; '+MSH[E.getUTCMonth()]+' '+E.getUTCDate()+', '+E.getUTCFullYear()}; // dates as printed on the bills
+ const hasL=ks.some(k=>k!=='g'),hasG=ks.includes('g'),lfull=ks.filter(k=>k!=='g').reduce((a,k)=>a+lb.ps[k],0);
+ const sel='<label class="small muted" for="per">Average over</label> <select id="per" data-act="per" style="min-height:40px;font:inherit;border:1px solid var(--border);border-radius:10px;padding:4px 8px;background:#fff;color:var(--ink)">'+PERS.map(o=>'<option value="'+o[0]+'"'+(S.per===o[0]?' selected':'')+'>'+o[1]+'</option>').join('')+'</select>';
+ let h='<section class="card"><div class="uname">'+esc(UTILS.find(u=>u[0]===S.util)[1])+'</div><p class="muted small" style="margin:0 0 2px">Last bill, per month</p><div class="big">'+usd0(last)+'</div>'+
+  '<div class="pills">'+(hasL?'<span class="pill">LADWP '+sl(lb.start,lb.end)+'</span>':'')+(hasG?'<span class="pill">Gas '+sl(gb.start,gb.end)+'</span>':'')+'</div>'+
+  '<div class="avgline"><span>Average per month, '+(S.per==='l12'?'last 12 months':S.per)+': <b>'+usd0(avg)+'</b></span>'+arrow(pct)+'</div>'+
+  '<details class="info"><summary><span class="ic" aria-hidden="true">i</span>How these numbers work</summary><div class="small muted">'+
+   (hasL?'<p>Full LADWP bill: <b>'+usd(lfull)+'</b> for '+lb.days+' days ('+sl(lb.start,lb.end)+'). LADWP bills every 2 months, so it is shown divided by 2.</p>':'')+
+   (hasG?'<p>Gas bills every month: <b>'+usd(gb.amt)+'</b> for '+gb.days+' days.</p>':'')+
+   '<p>Average = everything paid in the period divided by 12. The arrow compares the last bill with that average.</p>'+sel+'</div></details>';
+ if(ks.length>1){h+='<table class="tb ovt"><tr><th></th><th>Last bill /mo</th><th>Average /mo</th><th></th></tr>';
+  ['w','s','g','e'].filter(k=>ks.includes(k)).forEach(k=>{h+='<tr><td>'+sw(k)+NAME[k]+'</td><td>'+usd0(lastK(k))+'</td><td>'+usd0(avgK(k))+'</td><td>'+arrow((lastK(k)-avgK(k))/avgK(k)*100)+'</td></tr>'});h+='</table>';}
  h+='</section>';
+ // billing dates
+ const cyc=(arr)=>{const r=arr.slice(-6);return Math.round(r.reduce((a,b)=>a+b.days,0)/r.length)};
+ const nextEnd=(b,n)=>{const d=new Date((dn(b.end)+n)*864e5);return MSH[d.getUTCMonth()]+' '+d.getUTCDate()+', '+d.getUTCFullYear()};
+ const plist=arr=>'<ul class="plain small">'+arr.slice(-6).reverse().map(b=>'<li>'+sl(b.start,b.end)+' ('+b.days+' days)</li>').join('')+'</ul>';
+ h+='<section class="card"><h2>Billing dates</h2><table class="tb bd"><tr><th></th><th>Last period</th><th>Next bill expected</th></tr>'+
+  (hasL?'<tr><td><b>LADWP</b><br><span class="small muted">electricity, water, sewer; every 2 months</span></td><td>'+sl(lb.start,lb.end)+'</td><td>about '+nextEnd(lb,cyc(ladBills))+'</td></tr>':'')+
+  (hasG?'<tr><td><b>SoCalGas</b><br><span class="small muted">every month</span></td><td>'+sl(gb.start,gb.end)+'</td><td>about '+nextEnd(gb,cyc(gasBills))+'</td></tr>':'')+'</table>'+
+  '<details class="row"><summary><span class="t"><b>Recent billing periods</b></span></summary><div class="body">'+(hasL?'<p class="small"><b>LADWP</b></p>'+plist(ladBills):'')+(hasG?'<p class="small"><b>SoCalGas</b></p>'+plist(gasBills):'')+'</div></details>'+
+  '<p class="hint">Next dates are estimates from the usual cycle length ('+(hasL?cyc(ladBills)+' days for LADWP':'')+(hasL&&hasG?', ':'')+(hasG?cyc(gasBills)+' days for gas':'')+').</p></section>';
  const tr=trendChart();LINES[tr.id]=tr;
  h+=whyBlock();
  h+='<section class="card"><h2>Monthly cost trend</h2>'+seg('tr',TR,S.tr)+'<p class="small muted" style="margin:8px 0 0">Tap the chart to read a month.</p>'+lineBlock(tr.id,tr).replace('<h3>'+esc(tr.title)+'</h3>','')+
