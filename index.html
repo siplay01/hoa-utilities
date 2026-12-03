@@ -203,9 +203,9 @@ table.tb td:not(:first-child){font-family:var(--mono);font-size:12.5px}
 .ucard{border-top:2px solid var(--c);padding:12px 0 2px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
 .ucard:focus-visible{outline-offset:6px}.ucard:hover .big{color:var(--c)}
 .uc0{font-size:14px;color:var(--muted)}.uc0 b{color:var(--ink);font-weight:600}
-.uc1{display:flex;align-items:baseline;gap:12px;white-space:nowrap}.uc2{display:flex;align-items:baseline;gap:8px;white-space:nowrap;font-size:18px;font-weight:500;color:var(--head)}@media(max-width:400px){.uc2{font-size:16px}.ucards{grid-template-columns:1fr}}
+.uc1{display:flex;align-items:baseline;gap:12px;white-space:nowrap}.uc2{display:flex;align-items:baseline;gap:8px;white-space:nowrap}@media(max-width:400px){.ucards{grid-template-columns:1fr}}
 .big{font-size:32px;font-weight:500;line-height:1.1;color:var(--head)}.big2{font-size:24px;font-weight:500;line-height:1.15;color:var(--head)}.sm{font-size:14px;color:var(--muted)}
-.arr{font-size:32px;font-weight:500;line-height:1.1;font-family:var(--mono)}.arr span{font-size:.6em;vertical-align:.15em}.arr.up{color:var(--up)}.arr.dn{color:var(--dn)}
+.arr{font-size:15px;font-weight:600;font-family:var(--mono)}.arr.up{color:var(--up)}.arr.dn{color:var(--dn)}
 .ib{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--axis);background:none;color:var(--muted);font:italic 600 13px Georgia,serif;display:inline-grid;place-items:center;padding:0;align-self:center;position:relative}
 .ib::after{content:"";position:absolute;inset:-10px}
 .sheet.info{max-height:78vh;overflow:auto}.grp{display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap}
@@ -938,7 +938,7 @@ function cardHtml(c){
  const rows=c.rows(),b=rows[rows.length-1],p=rows[rows.length-2],A=c.cost(b),Ap=c.cost(p),ch=pcc(A,Ap),use=c.use(b),pr=A/100/use;
  return '<div class="ucard" style="--c:'+COL[c.id]+'" role="link" tabindex="0" data-act="goto" data-val="'+c.go+'" aria-label="'+c.name+', open the page"><div class="uc0"><b>'+c.prov+' '+c.name+'</b> &middot; '+fd(b.start)+' to '+fd(b.end,true)+'</div>'+
   '<div class="uc1"><span class="big mono">'+usd0(A)+'</span><span class="arr '+(ch>0?'up':'dn')+'"><span aria-hidden="true">'+(ch>0?'▲':'▼')+'</span> '+Math.abs(ch).toFixed(1)+'%</span>'+iBtn(c.id+':cost','How the cost changed')+'</div>'+
-  '<div class="uc2 mono">'+ni.format(use)+' '+c.unit+' &ndash; '+c.pu(pr)+iBtn(c.id+':price','How the price is calculated')+'</div></div>';
+  '<div class="uc2"><span class="big2 mono">'+ni.format(use)+' '+c.unit+'</span><span class="sm mono">&ndash; '+c.pu(pr)+'</span>'+iBtn(c.id+':price','How the price is calculated')+'</div></div>';
 }
 function infoHtml(id){
  const k=id.split(':')[0],w=id.split(':')[1],c=CARD[k];if(!c)return '';
@@ -953,8 +953,7 @@ function infoHtml(id){
 }
 function meterPanel(){
  const lb=ladBills[ladBills.length-1],gb=gasBills[gasBills.length-1],sh=b=>fd(b.start)+' to '+fd(b.end);
- return '<p class="bills2"><span>LADWP<b class="mono">'+usd(scAmt(lb,['e','w','s']))+'</b><span class="muted">&middot; '+sh(lb)+'</span></span><span>SoCalGas<b class="mono">'+usd(gb.amt)+'</b><span class="muted">&middot; '+sh(gb)+'</span></span></p>'+
-  '<div class="ucards">'+CARDS.map(cardHtml).join('')+'</div><p class="foot">Price = all charges on the bill divided by use, fees and taxes included.</p>';
+ return '<div class="ucards">'+CARDS.map(cardHtml).join('')+'</div><p class="foot">Price = all charges on the bill divided by use, fees and taxes included.</p>';
 }
 /* ---------- home: panel, then the earlier content ---------- */
 function billingCard(){
