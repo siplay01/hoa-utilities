@@ -200,16 +200,16 @@ svg [data-act]{cursor:pointer}
 table.tb td:not(:first-child){font-family:var(--mono);font-size:12.5px}
 
 .ucards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 20px;margin:22px 0 8px}
-.ucard{border-top:2px solid var(--c);padding:12px 0 2px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
+.ucard{padding:0 0 2px;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-width:0}
 .ucard:focus-visible{outline-offset:6px}.ucard:hover .big{color:var(--c)}
-.uc0{font-size:14px;color:var(--muted)}.uc0 b{color:var(--ink);font-weight:600}
+.uc0{font-size:14px;color:var(--muted);border-bottom:2px solid var(--c);padding-bottom:7px;margin-bottom:4px}.uc0 b{color:var(--ink);font-weight:600}
 .uc1{display:flex;align-items:baseline;gap:12px;white-space:nowrap}.uc2{display:flex;align-items:baseline;gap:8px;white-space:nowrap}@media(max-width:999px){.ucards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.ucards{grid-template-columns:1fr}}
-.ucard .big{font-size:24px}.ucard .big2{font-size:18px;font-family:inherit;font-weight:500}.ucard .sm{font-size:14px;font-family:inherit}.ucard .arr{font-size:22px;font-weight:600}.ucard .uc0{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ucard .ib{flex:none;margin-left:auto;width:6px;height:6px;border-width:1px;font-size:4px}.ucard .ib::after{content:'';position:absolute;inset:-12px 0 -12px -14px}.ucard .uc2{gap:6px}
+.ucard .big{font-size:24px}.ucard .big2{font-size:18px;font-family:inherit;font-weight:500}.ucard .sm{font-size:14px;font-family:inherit}.ucard .arr{font-size:22px;font-weight:600}.ucard .uc0{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ucard .ib{flex:none;margin-left:auto;width:12px;height:12px;border-width:1px;font-size:8.5px;line-height:1}.ucard .ib::after{content:'';position:absolute;inset:-12px 0 -12px -14px}.ucard .uc2{gap:6px}
 .big{font-size:32px;font-weight:500;line-height:1.1;color:var(--head)}.big2{font-size:24px;font-weight:500;line-height:1.15;color:var(--head)}.sm{font-size:14px;color:var(--muted)}
 .arr{font-size:15px;font-weight:600;font-family:var(--mono)}.arr.up{color:var(--up)}.arr.dn{color:var(--dn)}
 .ib{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--axis);background:none;color:var(--muted);font:italic 600 13px Georgia,serif;display:inline-grid;place-items:center;padding:0;align-self:center;position:relative}
 .ib::after{content:"";position:absolute;inset:-10px}
-.sheet.info{max-height:78vh;overflow:auto}.grp{display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap}
+.trseg{margin-bottom:8px}.sheet.info{max-height:78vh;overflow:auto}.grp{display:inline-flex;align-items:baseline;gap:8px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -266,7 +266,7 @@ const gasBills=GS.filter(g=>g.kind==='bill'), ladBills=LS.filter(s=>s.kind==='bi
 const rangeTxt=MON[dp(dn(ladBills[0].start))[1]]+' '+dp(dn(ladBills[0].start))[0]+' to '+MON[dp(dn(gasBills[gasBills.length-1].end))[1]]+' '+dp(dn(gasBills[gasBills.length-1].end))[0];
 
 /* ---------- state ---------- */
-const S={view:'overview',util:'all',sel:{},pt:{},only:{},per:'l12',tr:'all',yf:'2026',ym:'use',trAll:false,evf:'all',pop:null,info:null,popCtx:null,popPos:null,bmore:false,sb:{},ur:'3',theme:(()=>{try{const x=localStorage.getItem('hoa-theme');return x==='light'||x==='dark'?x:'auto'}catch(e){return 'auto'}})()};
+const S={view:'overview',util:'all',sel:{},pt:{},only:{},per:'l12',tr:'all',yf:'2026',ym:'use',trAll:false,evf:'all',pop:null,info:null,tm:'cost',popCtx:null,popPos:null,bmore:false,sb:{},ur:'3',theme:(()=>{try{const x=localStorage.getItem('hoa-theme');return x==='light'||x==='dark'?x:'auto'}catch(e){return 'auto'}})()};
 const TR=[['all','All'],['2026','2026'],['2025','2025'],['2024','2024'],['2023','2023'],['2022','2022'],['2021','2021'],['2020','2020'],['2019','2019']];
 const PERS=[['l12','Last 12 months'],['2025','2025'],['2024','2024'],['2023','2023'],['2022','2022']];
 const perWin=()=>S.per==='l12'?[D.winStart,D.updated]:[S.per+'-01-01',S.per+'-12-31'];
@@ -385,11 +385,11 @@ function lineSvg(id,c,w){
  s+='<line x1="'+X(xs[sel])+'" x2="'+X(xs[sel])+'" y1="'+t+'" y2="'+(t+ph)+'" stroke="var(--strong)" stroke-dasharray="3 3"/>';
  return s+'<rect class="hit" x="'+l+'" y="0" width="'+(w-l-r)+'" height="'+h+'" fill="transparent"/>'+ms+'</svg>';
 }
-const vis=(id,c)=>c.series.filter((s,i)=>S.only[id]==null||S.only[id]===i);
+const vis=(id,c)=>c.fixed?c.series:c.series.filter((s,i)=>S.only[id]==null||S.only[id]===i);
 function lineBlock(id,c){
  const sel=S.pt[id]==null?c.x.length-1:S.pt[id];
- return '<h3>'+esc(c.title)+'</h3>'+(c.series.length>1?'<div class="legend tg" role="group" aria-label="Show one line">'+c.series.map((s,i)=>'<button type="button" data-act="ser" data-id="'+id+'" data-val="'+i+'" aria-pressed="'+(S.only[id]===i)+'"><i class="sw" style="background:'+s.col+'"></i>'+esc(s.name)+'</button>').join('')+'</div>':'')+'<div class="chart" data-chart="'+id+'" data-line="1"></div>'+(c.note||'')+
-  '<div class="sel"><div class="hd">'+esc(c.when[sel])+'</div>'+vis(id,c).map(s=>s.y[sel]==null?'':'<div>'+(c.series.length>1?esc(s.name)+': ':'')+'<b>'+c.fmt(s.y[sel])+'</b></div>').join('')+'</div>'+(c.after||'');
+ return '<h3>'+esc(c.title)+'</h3>'+((c.chips||c.series).length>1?'<div class="legend tg" role="group" aria-label="Show one line">'+(c.chips||c.series).map((s,i)=>'<button type="button" data-act="ser" data-id="'+id+'" data-val="'+i+'" aria-pressed="'+(S.only[id]===i)+'"><i class="sw" style="background:'+s.col+'"></i>'+esc(s.name)+'</button>').join('')+'</div>':'')+'<div class="chart" data-chart="'+id+'" data-line="1"></div>'+(c.note||'')+
+  '<div class="sel"><div class="hd">'+esc(c.when[sel])+'</div>'+vis(id,c).map(s=>s.y[sel]==null?'':'<div>'+(vis(id,c).length>1?esc(s.name)+': ':'')+'<b>'+c.fmt(s.y[sel])+'</b></div>').join('')+'</div>'+(c.after||'');
 }
 const UNEVEN=['2025-06-02','2025-08-04'];  // uneven meter read: two bills, one real use
 function seasonTable(){
@@ -634,7 +634,7 @@ const MCOST=(()=>{ // cents per calendar month per service, prorated by service 
 
 let TRC=[],TRALL=0;
 // Sewer: rate printed on the bills (per HCF billed). Date = when the bill splits the HCF between old and new rate.
-const ptSteps=a=>{const o=[];let pv=null;a.forEach(p=>{if(pv&&Math.abs(p.r/pv.r-1)>1e-6)o.push({date:p.s,from:pv.r,to:p.r,p:p,gap:dn(p.s)-dn(pv.e)>7});pv=p});return o};
+const ptSteps=a=>{const o=[];let pv=null;a.forEach(p=>{if(pv&&Math.abs(p.r/pv.r-1)>1e-6)o.push({date:p.s,from:pv.r,to:p.r,p:p,q:pv,gap:dn(p.s)-dn(pv.e)>7});pv=p});return o};
 const SEWER_STEPS=ptSteps(D.printed.sewer.filter(p=>p.s<'2024-10-01')).map(s=>[s.date,s.from,s.to,srange(s.p.s,s.p.e)+' bill'+(s.gap?' (earlier bills unreadable)':'')])
  .concat([['2024-10-18',5.80,7.08,'Sep 30 to Dec 4, 2024 bill'],['2025-03-01',7.08,7.56,'Feb 4 to Apr 3, 2025 bill'],['2025-07-01',7.56,8.48,'Jun 2 to Aug 4, 2025 bill'],['2026-01-01',8.48,9.28,'Dec 6, 2025 to Feb 4, 2026 bill'],['2026-07-01',9.28,10.13,'Jun 3 to Aug 4, 2026 bill']]); // from the sewer lines printed on the bills; mid-bill dates from the HCF split of each bill
 // Electricity: Tier 1 rate printed on the bills (readable from Sep 2023)
@@ -649,13 +649,29 @@ function rateChanges(ks){
  return out.sort((a,b)=>a.x-b.x);
 }
 function trendChart(){
- const ks=KEYS[S.util],rows=MCOST.filter(r=>(S.tr==='all'||r.m.startsWith(S.tr))&&ks.some(k=>r[k]!=null));
- const series=ks.map(k=>({name:NAME[k],col:COL[k],y:rows.map(r=>r[k]==null?null:r[k]/100)}));
- if(ks.length>1)series.unshift({name:'All together',col:'var(--strong)',y:rows.map(r=>ks.every(k=>r[k]!=null)?ks.reduce((a,k)=>a+r[k],0)/100:null)});
- const sel=S.only['tr'+S.util+S.tr],selK=ks.length>1?(sel>0?ks[sel-1]:null):null;
- const ek=selK?[selK]:ks,evs=EVS.filter(e=>ek.includes(e.k)&&(S.tr==='all'||e.date.slice(0,4)===S.tr)&&(selK||ks.length===1||Math.abs(e.to/e.from-1)>=0.08)); // all-utilities view marks the large moves; pick one utility to see all of its changes
- return {marks:evs.map(e=>({x:e.x,e:e})),id:'tr'+S.util+S.tr,title:'Monthly cost',x:rows.map(r=>dn(r.m+'-15')),when:rows.map(r=>MONTHS[+r.m.slice(5)-1]+' '+r.m.slice(0,4)),brk:40,
-  axis:v=>v>=1000?'$'+(+(v/1000).toFixed(1))+'k':'$'+(+v.toFixed(0)),fmt:v=>usd0(Math.round(v*100)),series:series};
+ const ks=KEYS[S.util],mode=S.tm,id='tr'+S.util+S.tr,sel=S.only[id],rows=MCOST.filter(r=>(S.tr==='all'||r.m.startsWith(S.tr))&&ks.some(k=>r[k]!=null));
+ const selK=ks.length>1?(sel>0?ks[sel-1]:null):null,dim=r=>new Date(Date.UTC(+r.m.slice(0,4),+r.m.slice(5),0)).getUTCDate();
+ const ek=selK?[selK]:ks,evs=mode==='use'?[]:EVS.filter(e=>ek.includes(e.k)&&(S.tr==='all'||e.date.slice(0,4)===S.tr)&&(selK||ks.length===1||Math.abs(e.to/e.from-1)>=0.08)); // all-utilities view marks the large moves; pick one utility to see all of its changes
+ const base={marks:evs.map(e=>({x:e.x,e:e})),id:id,x:rows.map(r=>dn(r.m+'-15')),when:rows.map(r=>MONTHS[+r.m.slice(5)-1]+' '+r.m.slice(0,4)),brk:40};
+ const chips=[{name:'All together',col:'var(--strong)'}].concat(ks.map(k=>({name:NAME[k],col:COL[k]})));
+ if(mode==='cost'){
+  const series=ks.map(k=>({name:NAME[k],col:COL[k],y:rows.map(r=>r[k]==null?null:r[k]/100)}));
+  if(ks.length>1)series.unshift({name:'All together',col:'var(--strong)',y:rows.map(r=>ks.every(k=>r[k]!=null)?ks.reduce((a,k)=>a+r[k],0)/100:null)});
+  return Object.assign(base,{title:'Monthly cost',axis:v=>v>=1000?'$'+(+(v/1000).toFixed(1))+'k':'$'+(+v.toFixed(0)),fmt:v=>usd0(Math.round(v*100)),series:series,
+   cap:'Numbered markers: rate changes, solid = official, hollow = detected on bills.'});
+ }
+ const UK={e:'uE',w:'uW',s:'uW',g:'uG'};   // sewer is billed on the water HCF
+ const val=(k,r)=>{const u=r[UK[k]];if(u==null||!(u>0))return null;if(mode==='use')return u/dim(r);const c=r[k];if(c==null)return null;return k==='e'?c/u:c/100/u};   // use per day; price per unit (cents per kWh, dollars otherwise)
+ const real={use:{e:v=>n1.format(v)+' kWh a day',w:v=>n1.format(v)+' HCF a day',s:v=>n1.format(v)+' HCF a day',g:v=>n1.format(v)+' therms a day'},
+  price:{e:v=>v.toFixed(2)+'¢ per kWh',w:v=>'$'+v.toFixed(2)+' per HCF',s:v=>'$'+v.toFixed(2)+' per HCF',g:v=>'$'+v.toFixed(2)+' per therm'}}[mode];
+ const title=mode==='use'?'Monthly use':'Monthly price per unit';
+ if(selK){
+  const k=selK;
+  return Object.assign(base,{title:title,chips:chips,fixed:true,axis:v=>String(+v.toFixed(mode==='price'&&k!=='e'?2:1)),fmt:real[k],series:[{name:NAME[k],col:COL[k],y:rows.map(r=>val(k,r))}],cap:mode==='use'?"Use per day: the month's use divided by its days.":'Price = charges divided by use, fees and taxes included. Numbered markers: rate changes.'});
+ }
+ const series=ks.map(k=>{const y=rows.map(r=>val(k,r)),v=y.filter(x=>x!=null),av=v.reduce((a,x)=>a+x,0)/(v.length||1);return{name:NAME[k],col:COL[k],y:y.map(x=>x==null?null:x/av*100)}});
+ return Object.assign(base,{title:title,chips:chips,fixed:true,axis:v=>String(Math.round(v)),fmt:v=>Math.round(v)+'% of own average',series:series,
+  cap:'% of own average: 100 = the average of that utility over the years shown, so use and price trends can be compared. Pick one utility for real units.'+(mode==='price'?' Numbered markers: rate changes.':'')});
 }
 function vBills(){
  const rows=ledgerRows(),u=S.util,ks=KEYS[u],G=new Map();
@@ -848,6 +864,8 @@ const GRP={e:['e'],ws:['w','s'],g:['g'],all:['e','w','s','g']};
 const KNAME={e:'Electricity',w:'Water',s:'Sewer',g:'Gas'},KUNIT={e:'kWh',w:'HCF',s:'HCF',g:'therm'};
 const fmtRate=(k,v)=>k==='e'?(v*100).toFixed(2)+'¢ per kWh':'$'+v.toFixed(k==='g'?3:2)+' per '+KUNIT[k];
 const fmtRate3=(k,v)=>k==='e'?(v*100).toFixed(3)+'¢ per kWh':'$'+v.toFixed(k==='g'?3:2)+' per '+KUNIT[k];
+const rvv=(k,v)=>k==='e'?(v*100).toFixed(2)+'\u00a2':'$'+v.toFixed(k==='g'?3:2),runit=k=>k==='e'?'per kWh':k==='g'?'per therm':'per HCF';
+const rateLine=e=>(e.kind==='tier'?'average ':'')+rvv(e.k,e.from)+' \u2192 '+rvv(e.k,e.to)+' '+runit(e.k);
 const isoOf=x=>new Date(x*864e5).toISOString().slice(0,10);
 const GASPROC=[]; // official monthly SoCalGas procurement price (commodity), $ per therm
 const EVS=(()=>{
@@ -865,19 +883,20 @@ const EVS=(()=>{
   if(k==='g'&&!/transport/i.test(e.schedule||''))return;   // gas markers: transport (delivery) rate changes only
   out.push({k:k,kind:'official',date:dt,x:dn(dt),from:from,to:to,url:e.document_url||e.source_url,title:e.document_title||e.title||'Official document',sched:e.schedule,note:e.note||''});
  });
- const haveOff=(k,a,b)=>out.some(e=>e.kind==='official'&&e.k===k&&e.x>=dn(a)-5&&e.x<=dn(b)+5);
+ const haveOff=(k,a,b)=>out.some(e=>e.kind==='official'&&e.k===k&&e.x>=dn(a)-5&&e.x<=dn(b)+5);   // an official event inside the bill period(s) explains the change
  /* official: LADWP R-1A published schedule, Tier 1 steps from 2025 (S1 / S4) */
  RT.forEach((r,i)=>{if(i<1||r.st==='published_future'||!/S1|S4/.test(r.src))return;const e=evInfo(i);if(Math.abs(e.under[0])<1e-9)return;const d=isoOf(r.a);
   const doc=elecDocs.find(x=>x.date===d&&/Energy Cost/i.test(x.title||''))||elecDocs.find(x=>x.date===d);
   if(!haveOff('e',d,d))out.push({k:'e',kind:'official',date:d,x:r.a,from:e.p.t[0],to:r.t[0],url:doc?doc.url:SRC[0].url,title:doc?doc.title:'LADWP R-1A published rate schedule',sched:'LADWP R-1A, Tier 1'});});
  /* detected on bills: rates printed on the HOA bills that moved 3% or more */
- const det=(k,list)=>list.forEach(r=>{if(r.p&&haveOff(k,r.p.s,r.p.e))return;out.push({k:k,kind:'detected',date:isoOf(r.x),x:r.x,from:r.from,to:r.to,when:r.when,gap:r.gap})});
+ const det=(k,list)=>list.forEach(r=>{if(r.p&&haveOff(k,(r.q||r.p).s,r.p.e))return;out.push({k:k,kind:'detected',date:isoOf(r.x),x:r.x,from:r.from,to:r.to,when:r.when,gap:r.gap})});
  det('e',ptSteps(D.printed.elec.map(p=>({s:p.s,e:p.e,r:p.t[0]})).filter(p=>p.r!=null)).filter(s=>Math.abs(s.to/s.from-1)>=0.03&&dn(s.date)<dn('2025-01-01')).map(s=>({x:dn(s.date),from:s.from,to:s.to,when:'Tier 1 printed on the bill for '+srange(s.p.s,s.p.e),p:s.p})));
- det('w',ptSteps(D.printed.water).filter(s=>Math.abs(s.to/s.from-1)>=0.03).map(s=>({x:dn(s.date),from:s.from,to:s.to,when:'Tier 1 water rate printed on the bill for '+srange(s.p.s,s.p.e),gap:s.gap,p:s.p})));
- SEWER_STEPS.forEach(r=>{if(Math.abs(r[2]/r[1]-1)>=0.03&&!haveOff('s',r[0],r[0]))out.push({k:'s',kind:'detected',date:r[0],x:dn(r[0]),from:r[1],to:r[2],when:'sewer rate per HCF printed on the '+r[3]})});
+ det('w',ptSteps(D.printed.water).filter(s=>Math.abs(s.to/s.from-1)>=0.03).map(s=>({x:dn(s.date),from:s.from,to:s.to,when:'Tier 1 water rate printed on the bill for '+srange(s.p.s,s.p.e),gap:s.gap,p:s.p,q:s.q})));
+ det('s',ptSteps(D.printed.sewer).filter(s=>Math.abs(s.to/s.from-1)>=0.03).map(s=>({x:dn(s.date),from:s.from,to:s.to,when:'sewer rate per HCF printed on the bill for '+srange(s.p.s,s.p.e),gap:s.gap,p:s.p,q:s.q})));
  /* tier steps: water average price jumps that come from more use in Tier 2, not from a rate change */
  ladBills.forEach(b=>{const rc=D.recon&&D.recon.ladwp[b.start];if(!rc||!rc.w.chg)return;const c=rc.w.chg,m=c.dollar_effect_tier_mix,sg=rc.w.segs[rc.w.segs.length-1];if(m==null||m<35||!sg)return;out.push({k:'w',kind:'tier',date:b.end,x:dn(b.end),to:rc.w.avg,from:rc.w.avg-c.avg_per_hcf_change,when:'bill for '+srange(b.start,b.end),mix:m,t2:sg[7],t2rate:sg[3]})});
  out.sort((a,b)=>a.x-b.x);
+ for(let i=out.length-1;i>=0;i--){const e=out[i];if(e.kind!=='tier'&&rvv(e.k,e.from)===rvv(e.k,e.to))out.splice(i,1)}   // a change that rounds to zero at the shown precision is not an event
  out.forEach((e,i)=>{e.gn=i+1;e.id=e.k+e.date+e.kind[0]});
  ['e','ws','g'].forEach(g=>{let n=0;out.forEach(e=>{if(GRP[g].includes(e.k))e.n=++n})});
  return out;
@@ -885,10 +904,10 @@ const EVS=(()=>{
 const EVID={};EVS.forEach(e=>EVID[e.id]=e);
 const evNum=(e,ctx)=>ctx==='home'?e.gn:e.n;
 function evSentence(e){
- const nm=KNAME[e.k].toLowerCase();
- if(e.kind==='tier')return 'Not a rate change. On the '+e.when+', '+n1.format(e.t2)+' HCF of water use went into Tier 2 ($'+e.t2rate.toFixed(3)+' per HCF), so the average price per HCF moved from $'+e.from.toFixed(2)+' to $'+e.to.toFixed(2)+'. The tier mix added '+usd(e.mix*100)+' to this bill.';
- if(e.kind==='official')return 'The official rate ('+(e.sched||nm)+') moved from '+fmtRate3(e.k,e.from)+' to '+fmtRate3(e.k,e.to)+' on '+fd(e.date,true)+'. This is the rate only: your bill also has fixed charges and taxes.'+(e.k==='g'?' Gas commodity prices move every month; only large moves are marked.':'');
- return 'The '+nm+' rate printed on the bills moved from '+fmtRate3(e.k,e.from)+' to '+fmtRate3(e.k,e.to)+(e.gap?' (some bills in between could not be read)':'')+'. We see it only on the bills and have not matched it to an official document yet.';
+ const tl=e.k==='e'||e.k==='w'?'Tier 1 ':e.k==='g'?'transport ':'';
+ if(e.kind==='tier')return 'Tier step: '+n1.format(e.t2)+' HCF went into Tier 2 ($'+e.t2rate.toFixed(2)+'), '+(e.mix>=0?'+':'\u2212')+usd(Math.abs(e.mix)*100);
+ if(e.kind==='official')return 'Official: '+tl+rateLine(e);
+ return 'Detected on bill: '+tl+rateLine(e);
 }
 const evKindName=e=>e.kind==='official'?'Official tariff change':e.kind==='tier'?'Tier step (usage), not a rate change':'Detected on bill, not yet matched to an official document';
 function mkSvg(cx,cy,e,ctx){ // numbered marker: solid = official, hollow = detected
@@ -897,7 +916,7 @@ function mkSvg(cx,cy,e,ctx){ // numbered marker: solid = official, hollow = dete
 }
 function evRowHtml(e,ctx){
  const n=evNum(e,ctx),off=e.kind==='official';
- return '<button type="button" class="evrow" data-act="ev" data-val="'+e.id+'" data-ctx="'+ctx+'"><span class="mk '+e.kind.slice(0,3)+'" style="--c:'+COL[e.k]+'">'+n+'</span><span class="evt"><b>'+fd(e.date,true)+'</b> <span class="muted">'+KNAME[e.k]+'</span><span class="rate mono">'+(e.kind==='tier'?'average ':'')+fmtRate(e.k,e.from)+' &rarr; '+fmtRate(e.k,e.to)+'</span></span><span class="tag '+e.kind.slice(0,3)+'">'+(off?'Official':e.kind==='tier'?'Tier step':'Detected')+'</span></button>';
+ return '<button type="button" class="evrow" data-act="ev" data-val="'+e.id+'" data-ctx="'+ctx+'"><span class="mk '+e.kind.slice(0,3)+'" style="--c:'+COL[e.k]+'">'+n+'</span><span class="evt"><b>'+fd(e.date,true)+'</b> <span class="muted">'+KNAME[e.k]+'</span><span class="rate mono">'+rateLine(e).replace('\u2192','&rarr;')+'</span></span><span class="tag '+e.kind.slice(0,3)+'">'+(off?'Official':e.kind==='tier'?'Tier step':'Detected')+'</span></button>';
 }
 function evList(grp,ctx){
  const ks=GRP[grp],all=EVS.filter(e=>ks.includes(e.k)),f=S.evf,l=all.filter(e=>f==='all'||e.kind===f).slice().reverse();
@@ -907,12 +926,10 @@ function evList(grp,ctx){
 function sheetHtml(){
  if(S.info){const pp0=S.popPos,w0=window.innerWidth>=768&&pp0,st0=w0?'left:'+Math.round(Math.max(12,Math.min(window.innerWidth-440,pp0.l-190)))+'px;'+(pp0.b+360<window.innerHeight?'top:'+Math.round(pp0.b+10)+'px':'bottom:'+Math.round(window.innerHeight-pp0.t+10)+'px'):'';
   return '<div class="sheet info" style="'+st0+'" role="dialog" aria-label="Details"><button type="button" class="sh-x" data-act="evx" aria-label="Close" style="float:right">&times;</button>'+infoHtml(S.info)+'</div>'}
- const e=EVID[S.pop];if(!e)return '';const ctx=S.popCtx||'util',n=evNum(e,ctx),off=e.kind==='official',d=e.to-e.from;
- const chg=e.k==='e'?sgn(d*100,off?2:3)+'¢':(d>=0?'+':'−')+'$'+Math.abs(d).toFixed(2);
- const pp=S.popPos,wide=window.innerWidth>=768&&pp,st=wide?'left:'+Math.round(Math.max(12,Math.min(window.innerWidth-440,pp.l-190)))+'px;'+(pp.b+270<window.innerHeight?'top:'+Math.round(pp.b+10)+'px':'bottom:'+Math.round(window.innerHeight-pp.t+10)+'px'):'';
+ const e=EVID[S.pop];if(!e)return '';const ctx=S.popCtx||'util',n=evNum(e,ctx),off=e.kind==='official';
+ const pp=S.popPos,wide=window.innerWidth>=768&&pp,st=wide?'left:'+Math.round(Math.max(12,Math.min(window.innerWidth-440,pp.l-190)))+'px;'+(pp.b+170<window.innerHeight?'top:'+Math.round(pp.b+10)+'px':'bottom:'+Math.round(window.innerHeight-pp.t+10)+'px'):'';
  return '<div class="sheet" style="'+st+'" role="dialog" aria-label="Rate change '+n+'"><div class="sh-h"><span class="mk '+e.kind.slice(0,3)+'" style="--c:'+COL[e.k]+'">'+n+'</span><b>'+KNAME[e.k]+', '+fd(e.date,true)+'</b><button type="button" class="sh-x" data-act="evx" aria-label="Close">&times;</button></div>'+
-  '<div class="sh-rate mono">'+(e.kind==='tier'?'average ':'')+fmtRate3(e.k,e.from)+' &rarr; '+fmtRate3(e.k,e.to)+'</div><div class="small"><span class="'+cls(d)+'">'+chg+' ('+sgn(pcc(e.to,e.from),1)+'%)</span> &middot; <span class="tag '+e.kind.slice(0,3)+'">'+evKindName(e)+'</span></div>'+
-  '<p class="sh-t">'+evSentence(e)+'</p>'+(off?'<a class="src" href="'+e.url+'" target="_blank" rel="noopener">'+esc(e.title)+' &#8599;</a>':'<p class="small muted">Source: '+esc(e.when||'the HOA bills')+'.</p>')+'</div>';
+  '<p class="sh-t">'+evSentence(e).replace('\u2192','&rarr;')+(off?' &middot; <a class="src" href="'+e.url+'" target="_blank" rel="noopener" title="'+esc(e.title)+'">Source &#8599;</a>':'')+'</p>'+(e.kind==='detected'?'<p class="small muted" style="margin:0">Not yet matched to an official document.</p>':'')+'</div>';
 }
 
 /* ---------- Option B "Meter" home panel ---------- */
@@ -964,7 +981,7 @@ function billingCard(){
 }
 function trendCard(){
  const tr=trendChart();LINES[tr.id]=tr;
- return '<section class="card" style="margin-top:26px"><h2>Monthly cost</h2>'+seg('tr',TR,S.tr)+lineBlock(tr.id,tr).replace('<h3>'+esc(tr.title)+'</h3>','')+'<p class="hint">Numbered markers: rate changes, solid = official, hollow = detected on bills.</p></section>';
+ return '<section class="card" style="margin-top:26px"><h2>'+esc(tr.title)+'</h2><div class="trseg">'+seg('tm',[['cost','Cost'],['use','Use'],['price','Price per unit']],S.tm)+'</div>'+seg('tr',TR,S.tr)+lineBlock(tr.id,tr).replace('<h3>'+esc(tr.title)+'</h3>','')+'<p class="hint">'+tr.cap+'</p></section>';
 }
 function vHome(){
  const ks=['e','w','s'],amt=b=>scAmt(b,ks);
@@ -1118,6 +1135,7 @@ document.addEventListener('click',ev=>{
   if(a.dataset.act==='util'){S.util=a.dataset.val;S.sel={};S.pop=null;S.info=null;S.info=null;if(S.view==='rates'&&S.util!=='e')S.view='overview';render(true)}
   if(a.dataset.act==='trall'){S.trAll=!S.trAll;render(true)}
   if(a.dataset.act==='theme'){S.theme=a.dataset.val;try{localStorage.setItem('hoa-theme',S.theme)}catch(e){}if(S.theme==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',S.theme);render(true)}
+  if(a.dataset.act==='tm'){S.tm=a.dataset.val;render(true)}
   if(a.dataset.act==='bmore'){S.bmore=true;render(true)}
   if(a.dataset.act==='goto'){S.util=a.dataset.val;S.view='overview';S.pop=null;S.info=null;render(false);window.scrollTo(0,0)}
   if(a.dataset.act==='ev'){S.info=null;const bb=a.getBoundingClientRect();S.popPos={l:bb.left,t:bb.top,b:bb.bottom};S.pop=S.pop===a.dataset.val?null:a.dataset.val;S.popCtx=a.dataset.ctx;render(true)}
