@@ -396,7 +396,7 @@ function lineBlock(id,c){
  let sel=S.pt[id]==null?c.x.length-1:S.pt[id];
  if(S.pt[id]==null){const vv=vis(id,c);let k=sel;while(k>0&&vv.some(q=>q.y[k]==null))k--;if(vv.every(q=>q.y[k]!=null))sel=k;else{while(sel>0&&vv.every(q=>q.y[sel]==null))sel--}}
  return '<h3>'+esc(c.title)+'</h3>'+(c.chipsHtml?c.chipsHtml:(c.chips||c.series).length>1?'<div class="legend tg" role="group" aria-label="Show one line">'+(c.chips||c.series).map((s,i)=>'<button type="button" data-act="ser" data-id="'+id+'" data-val="'+i+'" aria-pressed="'+(S.only[id]===i)+'"><i class="sw" style="background:'+s.col+'"></i>'+esc(s.name)+'</button>').join('')+'</div>':'')+'<div class="chart" data-chart="'+id+'" data-line="1"></div>'+(c.note||'')+
-  '<div class="sel"><div class="hd">'+esc(c.when[sel])+'</div>'+vis(id,c).map(s=>s.y[sel]==null?'':'<div>'+(vis(id,c).length>1?esc(s.name)+': ':'')+'<b>'+(s.fmt||c.fmt)(s.y[sel])+'</b></div>').join('')+'</div>'+(c.after||'');
+  '<div class="sel"><div class="hd">'+esc(c.when[sel])+'</div>'+vis(id,c).map(s=>s.y[sel]==null?'':'<div>'+(vis(id,c).length>1?esc(s.name)+': ':'')+'<b>'+(s.fmt||c.fmt)(s.y[sel],s.raw&&s.raw[sel])+'</b></div>').join('')+'</div>'+(c.after||'');
 }
 const UNEVEN=['2025-06-02','2025-08-04'];  // uneven meter read: two bills, one real use
 function seasonTable(){
@@ -667,8 +667,8 @@ function trendChart(){
  const UF={e:v=>n1.format(v)+' kWh a day',w:v=>n1.format(v)+' HCF a day',s:v=>n1.format(v)+' HCF a day',g:v=>n1.format(v)+' therms a day'},UL={e:'kWh a day',w:'HCF a day',s:'HCF a day',g:'therms a day'};
  const sw=(col,dash)=>'<svg width="26" height="8" aria-hidden="true" style="vertical-align:middle"><line x1="0" x2="26" y1="4" y2="4" stroke="'+col+'" stroke-width="2"'+(dash?' stroke-dasharray="5 4"':'')+'/></svg>';
  const idx=(f,k)=>{const y=rows.map(r=>f(k,r)),v=y.filter(x=>x!=null),av=v.reduce((a,x)=>a+x,0)/(v.length||1);return y.map(x=>x==null?null:x/av*100)};
- const pctFmt=v=>Math.round(v)+'% of own average',pctAx=v=>String(Math.round(v)),dAx=v=>v>=1000?'$'+(+(v/1000).toFixed(1))+'k':'$'+(+v.toFixed(0)),dFmt=v=>usd0(Math.round(v*100));
- const capMulti='% of own average: 100 = the average of that utility over the years shown. Pick one utility for real units.';
+ const pctFmt=v=>Math.round(v)+'% of its average month',pf=f=>(v,r)=>(r==null?'':f(r)+', ')+Math.round(v)+'% of its average month',pctAx=v=>String(Math.round(v)),dAx=v=>v>=1000?'$'+(+(v/1000).toFixed(1))+'k':'$'+(+v.toFixed(0)),dFmt=v=>usd0(Math.round(v*100));
+ const capMulti='Each utility is measured against its own average month: 100 = a normal month for that utility, 150 = half again more. Pick one utility to see the chart in dollars, kWh, HCF or therms.';
  if(mode==='cost'){
   const series=shown.filter(()=>!sumOnly).map(k=>({name:NAME[k],col:COL[k],y:rows.map(r=>costD(k,r))}));
   if(S.chip.all)series.unshift({name:'All together',col:'var(--strong)',y:rows.map(r=>shown.every(k=>r[k]!=null)?shown.reduce((a,k)=>a+r[k],0)/100:null)});
@@ -676,16 +676,16 @@ function trendChart(){
  }
  if(mode==='use'){
   if(one)return Object.assign(base,{title:'Monthly use',axis:v=>String(+v.toFixed(1)),fmt:UF[one],series:[{name:NAME[one],col:COL[one],y:rows.map(r=>useD(one,r))}],cap:"Use per day: the month's use divided by its days."});
-  return Object.assign(base,{title:'Monthly use',axis:pctAx,fmt:pctFmt,series:shown.map(k=>({name:NAME[k],col:COL[k],y:idx(useD,k)})),cap:capMulti});
+  return Object.assign(base,{title:'Monthly use',axis:pctAx,fmt:pctFmt,series:shown.map(k=>({name:NAME[k],col:COL[k],y:idx(useD,k),raw:rows.map(r=>useD(k,r)),fmt:pf(UF[k])})),cap:capMulti});
  }
  if(one){const k=one;
   return Object.assign(base,{title:'Monthly cost and use',dual:true,axis:dAx,axis2:v=>String(+v.toFixed(1)),fmt:v=>String(v),
    series:[{name:'Cost',col:COL[k],y:rows.map(r=>costD(k,r)),fmt:dFmt},{name:'Use',col:COL[k],dash:true,ax:2,y:rows.map(r=>useD(k,r)),fmt:UF[k]}],
    cap:sw(COL[k])+' Cost ($, left) &nbsp; '+sw(COL[k],true)+' Use ('+UL[k]+', right). Numbered markers: rate changes.'});
  }
- const series=[];shown.forEach(k=>{series.push({name:NAME[k]+' cost',col:COL[k],y:idx(costD,k)});series.push({name:NAME[k]+' use',col:COL[k],dash:true,y:idx(useD,k)})});
+ const series=[];shown.forEach(k=>{series.push({name:NAME[k]+' cost',col:COL[k],y:idx(costD,k),raw:rows.map(r=>costD(k,r)),fmt:pf(dFmt)});series.push({name:NAME[k]+' use',col:COL[k],dash:true,y:idx(useD,k),raw:rows.map(r=>useD(k,r)),fmt:pf(UF[k])})});
  return Object.assign(base,{title:'Monthly cost and use',axis:pctAx,fmt:pctFmt,series:series,
-  cap:sw('var(--muted)')+' Cost &nbsp; '+sw('var(--muted)',true)+' Use, each as % of its own average (100 = average). Pick one utility for real units. Numbered markers: rate changes.'});
+  cap:sw('var(--muted)')+' Cost &nbsp; '+sw('var(--muted)',true)+' Use. Each utility is measured against its own average month: 100 = a normal month for that utility, 150 = half again more. Pick one utility to see dollars and units. Numbered markers: rate changes.'});
 }
 function vBills(){
  const rows=ledgerRows(),u=S.util,ks=KEYS[u],G=new Map();
